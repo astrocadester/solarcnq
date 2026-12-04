@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3EA5
 ; Original   : solarcnqp39.bin — SHA-1 eba87f0296ff0759eb25a094ea98fd05d9eb91b6
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0023
+; Revision   : v20261204-0024
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -13,6 +13,8 @@
         INCLUDE "HVGLIB.H"
 
 ; Original sound RAM addresses; no storage allocated.
+RAM_SOUND_EVENTS_MIDDLE            EQU $4F41
+RAM_SOUND_EVENTS_LOW               EQU $4F40
 RAM_SOUND_EVENTS_HIGH             EQU $4F42
 RAM_SOUND_STREAM                  EQU $4F44
 RAM_SOUND_SAVED_STREAM            EQU $4F46
@@ -385,7 +387,7 @@ FRAME_UPDATE_OBJECTS:
         CALL    $32B1
         LD      A,($4FEB)
         RRA
-        JR      C,NATIVE_2218
+        JR      C,SERVICE_FRAME_RECORDS
         LD      HL,$4EB1
         CALL    $3697
         LD      HL,$4ED3
@@ -394,10 +396,10 @@ FRAME_UPDATE_OBJECTS:
         CALL    $37C1
         LD      HL,$4F0C
         CALL    $3697
-        JP      NATIVE_2239
+        JP      SERVICE_FRAME_OBJECTS
 
-NATIVE_2218:
-        CALL    NATIVE_3044
+SERVICE_FRAME_RECORDS:
+        CALL    CHECK_DISPLAY_UPDATE_FLAGS
         LD      HL,$4EA0
         CALL    $3697
         LD      HL,$4EF5
@@ -409,9 +411,9 @@ NATIVE_2218:
         LD      HL,$4F18
         CALL    $37C1
 
-NATIVE_2239:
+SERVICE_FRAME_OBJECTS:
         CALL    $32A2
-        CALL    NATIVE_2D2B
+        CALL    UPDATE_PLAYER_AXIS_VALUE
 
 FRAME_SOUND_TICK:
         CALL    $3E3C
@@ -424,7 +426,7 @@ GAME_ENTRY:
         DW      $4F3B
         LD      A,(HL)
         AND     A
-        JP      NZ,NATIVE_230C
+        JP      NZ,UPDATE_SELECTED_PLAYER_VALUE
         EX      DE,HL
         RST     $18
         RST     $38
@@ -437,10 +439,10 @@ GAME_ENTRY:
         INC     A
         AND     $FE
         CP      $05
-        JR      C,NATIVE_2264
+        JR      C,STORE_LIMITED_VALUE
         LD      A,$04
 
-NATIVE_2264:
+STORE_LIMITED_VALUE:
         LD      (DE),A
 
 ;*******************************************************************************
@@ -488,8 +490,9 @@ INITIALIZE_GAME_DISPLAY_UPI:
 ; Display selected value, set video ports, service input and sound in foreground.
 ;*******************************************************************************
 
+        DB      XINTC
+
 SERVICE_GAME_FOREGROUND:
-        LD      (BC),A
         RST     $10
         LD      DE,$4A84
         LD      BC,$826C
@@ -515,7 +518,7 @@ SERVICE_GAME_FOREGROUND:
         SET     7,(HL)
         RET     
 
-NATIVE_22E5:
+READ_TRIGGER_INPUT:
         RST     $18
         ADD     A,$0F
         LD      C,A
@@ -535,7 +538,7 @@ TEXT_PLAYER_SYSTEM_SPACED:
         DB      $45,$13,$52,$00,$53,$13,$59,$13
         DB      $53,$13,$54,$13,$45,$13,$4D,$00
 
-NATIVE_230C:
+UPDATE_SELECTED_PLAYER_VALUE:
         RST     $18
         RST     $38
         DB      INDEXB+1
@@ -553,9 +556,9 @@ GAME_EVENT_LOOP:
         LD      A,$01
         CALL    RESET_PLAYER_OBJECT
 
-NATIVE_231D:
+FOREGROUND_GAME_LOOP:
         EI
-        CALL    NATIVE_2AF5
+        CALL    CHECK_TRIGGER_WAIT_FLAG
         CALL    $335F
         RST     $38
         DB      SENTRY+1
@@ -563,13 +566,13 @@ NATIVE_231D:
         RST     $38
         DB      DOIT+1
         DW      $2599
-        CALL    NATIVE_2EB9
+        CALL    CHECK_PLAYER_OBJECT_STATE
         CALL    $3E39
         CALL    UPDATE_SECONDARY_OBJECT_PAIR
         CALL    UPDATE_PRIMARY_OBJECT
         CALL    UPDATE_TRACKED_OBJECT_PAIR
         CALL    $2869
-        JR      NATIVE_231D
+        JR      FOREGROUND_GAME_LOOP
 
 ;*******************************************************************************
 ; Eight zero bytes between foreground loop and object routine.
@@ -591,36 +594,36 @@ UPDATE_PRIMARY_OBJECT:
         BIT     7,C
         RET     NZ
         BIT     6,B
-        JP      NZ,NATIVE_23E3
+        JP      NZ,ADVANCE_TRACKER_PHASE
         BIT     5,B
-        JP      NZ,NATIVE_23FD
+        JP      NZ,SIGNAL_TRACKER_EVENT
         BIT     3,C
-        JP      NZ,NATIVE_23FD
+        JP      NZ,SIGNAL_TRACKER_EVENT
         LD      A,($4F24)
         RRA
-        JP      C,NATIVE_23F4
+        JP      C,DEACTIVATE_TRACKER
         LD      C,$00
         LD      A,B
         LD      DE,$0000
         AND     $0C
-        JR      Z,NATIVE_2380
+        JR      Z,UPDATE_TRACKER_X
         CALL    READ_OBJECT_DIRECTION
         BIT     3,B
         CALL    NZ,$2578
 
-NATIVE_2380:
+UPDATE_TRACKER_X:
         LD      L,(IX+$02)
         LD      H,(IX+$03)
         RST     $20
         LD      A,H
         CP      (IX+$03)
-        JR      Z,NATIVE_238E
+        JR      Z,CHECK_TRACKER_X_LIMITS
         INC     C
 
-NATIVE_238E:
+CHECK_TRACKER_X_LIMITS:
         SUB     $06
         CP      $92
-        JR      NC,NATIVE_23F4
+        JR      NC,DEACTIVATE_TRACKER
         LD      (IX+$02),L
         LD      (IX+$03),H
         CALL    READ_OBJECT_DIRECTION
@@ -631,50 +634,50 @@ NATIVE_238E:
         RST     $20
         LD      A,H
         CP      (IX+$05)
-        JR      Z,NATIVE_23B0
+        JR      Z,CHECK_TRACKER_Y_LIMITS
         INC     C
 
-NATIVE_23B0:
+CHECK_TRACKER_Y_LIMITS:
         SUB     $09
         CP      $48
-        JR      NC,NATIVE_23F4
+        JR      NC,DEACTIVATE_TRACKER
         LD      (IX+$04),L
         LD      (IX+$05),H
         DEC     C
         RET     M
         INC     (IX+$01)
 
-NATIVE_23C1:
+PREPARE_TRACKER_PATTERN:
         LD      E,(IX+$03)
         LD      D,(IX+$05)
         LD      A,B
         AND     $03
         BIT     6,(IX+$00)
         LD      HL,$3D9E
-        JR      NZ,NATIVE_23DD
+        JR      NZ,DRAW_TRACKER_PATTERN
         LD      HL,$3D7E
         LD      B,A
         LD      A,(IX+$01)
         AND     $0C
         OR      B
 
-NATIVE_23DD:
+DRAW_TRACKER_PATTERN:
         LD      BC,$0007
         JP      $2781
 
-NATIVE_23E3:
+ADVANCE_TRACKER_PHASE:
         RES     3,(IX+$07)
         LD      (IX+$06),$03
         INC     (IX+$00)
         BIT     2,(IX+$00)
-        JR      Z,NATIVE_23C1
+        JR      Z,PREPARE_TRACKER_PATTERN
 
-NATIVE_23F4:
+DEACTIVATE_TRACKER:
         LD      (IX+$00),$00
         SET     7,(IX+$07)
         RET
 
-NATIVE_23FD:
+SIGNAL_TRACKER_EVENT:
         LD      HL,$4F41
         SET     2,(HL)
         LD      A,B
@@ -690,7 +693,7 @@ NATIVE_23FD:
         CALL    READ_OBJECT_PATTERN_POINTER
         CALL    $2E0C
         LD      (IX+$00),$C0
-        JR      NATIVE_23C1
+        JR      PREPARE_TRACKER_PATTERN
 
 ;*******************************************************************************
 ; Read direction index from object flags.
@@ -706,7 +709,7 @@ READ_OBJECT_DIRECTION:
         LD      D,$00
         RET
 
-NATIVE_242A:
+GET_TRACKER_PATTERN:
         LD      A,(IX+$00)
         AND     $03
         RST     $38
@@ -755,10 +758,10 @@ OBJECT_DIRECTION_VALUES:
 
 UPDATE_TRACKED_OBJECT_PAIR:
         LD      IX,$4ECE
-        CALL    NATIVE_246E
+        CALL    READ_TRACKED_OBJECT_FLAGS
         LD      IX,$4EDF
 
-NATIVE_246E:
+READ_TRACKED_OBJECT_FLAGS:
         LD      B,(IX+$00)
         LD      C,(IX+$06)
         BIT     7,C
@@ -766,52 +769,52 @@ NATIVE_246E:
         BIT     7,B
         RET     Z
         BIT     6,B
-        JP      NZ,NATIVE_253B
+        JP      NZ,ADVANCE_TRACKED_PHASE
         BIT     5,B
-        JP      NZ,NATIVE_2556
+        JP      NZ,SIGNAL_TRACKED_OBJECT_EVENT
         BIT     3,C
-        JP      NZ,NATIVE_2556
+        JP      NZ,SIGNAL_TRACKED_OBJECT_EVENT
         LD      A,($4F24)
         RRA
-        JP      C,NATIVE_254D
+        JP      C,DEACTIVATE_TRACKED_OBJECT
         LD      IY,$4E38
         LD      C,$00
         EXX
         LD      A,(IY+$02)
         SUB     (IX+$02)
-        JR      NC,NATIVE_24A1
+        JR      NC,MEASURE_TRACKER_Y_DELTA
         NEG
 
-NATIVE_24A1:
+MEASURE_TRACKER_Y_DELTA:
         LD      D,A
         LD      A,(IY+$04)
         SUB     (IX+$04)
-        JR      NC,NATIVE_24AC
+        JR      NC,PREPARE_TRACKING_SCALE
         NEG
 
-NATIVE_24AC:
+PREPARE_TRACKING_SCALE:
         LD      H,A
         LD      L,$28
         LD      E,L
 
-NATIVE_24B0:
+SCALE_HORIZONTAL_DELTA:
         SRL     H
-        JR      Z,NATIVE_24C0
+        JR      Z,SCALE_TRACKER_DELTA
         SRL     D
-        JR      NZ,NATIVE_24B0
+        JR      NZ,SCALE_HORIZONTAL_DELTA
 
-NATIVE_24B8:
+SCALE_VERTICAL_DELTA:
         SRL     L
         SRL     H
-        JR      NZ,NATIVE_24B8
-        JR      NATIVE_24C6
+        JR      NZ,SCALE_VERTICAL_DELTA
+        JR      APPLY_TRACKER_X_DELTA
 
-NATIVE_24C0:
+SCALE_TRACKER_DELTA:
         SRL     E
         SRL     D
-        JR      NZ,NATIVE_24C0
+        JR      NZ,SCALE_TRACKER_DELTA
 
-NATIVE_24C6:
+APPLY_TRACKER_X_DELTA:
         PUSH    HL
         EXX
         POP     DE
@@ -822,20 +825,20 @@ NATIVE_24C6:
         CALL    C,$2578
         ADD     A,$04
         CP      $08
-        JR      C,NATIVE_24EE
+        JR      C,APPLY_TRACKER_Y_DELTA
         RST     $20
         LD      A,H
         CP      $A0
-        JR      NC,NATIVE_24EE
+        JR      NC,APPLY_TRACKER_Y_DELTA
         CP      (IX+$02)
-        JR      Z,NATIVE_24E8
+        JR      Z,STORE_TRACKER_X
         INC     C
 
-NATIVE_24E8:
+STORE_TRACKER_X:
         LD      (IX+$01),L
         LD      (IX+$02),H
 
-NATIVE_24EE:
+APPLY_TRACKER_Y_DELTA:
         EXX
         PUSH    DE
         EXX
@@ -847,26 +850,26 @@ NATIVE_24EE:
         CALL    C,$2578
         ADD     A,$02
         CP      $04
-        JR      C,NATIVE_2519
+        JR      C,HANDLE_TRACKED_BOUNDARY
         RST     $20
         LD      A,H
         CP      (IX+$04)
-        JR      Z,NATIVE_250D
+        JR      Z,CHECK_TRACKED_Y_LIMITS
         INC     C
 
-NATIVE_250D:
+CHECK_TRACKED_Y_LIMITS:
         SUB     $08
         CP      $4E
-        JR      NC,NATIVE_2519
+        JR      NC,HANDLE_TRACKED_BOUNDARY
         LD      (IX+$03),L
         LD      (IX+$04),H
 
-NATIVE_2519:
+HANDLE_TRACKED_BOUNDARY:
         DEC     C
         RET     M
         CALL    $2C3E
 
-NATIVE_251E:
+PREPARE_TRACKED_PATTERN:
         LD      A,(IX+$00)
         AND     $03
         LD      E,(IX+$02)
@@ -874,26 +877,26 @@ NATIVE_251E:
         LD      BC,$0006
         BIT     6,(IX+$00)
         LD      HL,$3DB6
-        JR      Z,NATIVE_2538
+        JR      Z,DRAW_TRACKED_PATTERN
         LD      HL,$3DBE
 
-NATIVE_2538:
+DRAW_TRACKED_PATTERN:
         JP      $2781
 
-NATIVE_253B:
+ADVANCE_TRACKED_PHASE:
         RES     3,(IX+$06)
         LD      (IX+$05),$04
         INC     (IX+$00)
         LD      A,(IX+$00)
         AND     $03
-        JR      NZ,NATIVE_251E
+        JR      NZ,PREPARE_TRACKED_PATTERN
 
-NATIVE_254D:
+DEACTIVATE_TRACKED_OBJECT:
         LD      (IX+$00),$00
         SET     7,(IX+$06)
         RET
 
-NATIVE_2556:
+SIGNAL_TRACKED_OBJECT_EVENT:
         LD      B,$10
         CALL    $29EF
         CALL    READ_SELECTION_NIBBLE
@@ -902,13 +905,13 @@ NATIVE_2556:
         CALL    $2C4C
         CALL    $2580
         CALL    $3431
-        CALL    NATIVE_258C
+        CALL    GET_ALTERNATE_PATTERN_COORDINATES
         CALL    $2E0C
         LD      BC,$0009
         RST     $30
-        JR      NATIVE_251E
+        JR      PREPARE_TRACKED_PATTERN
 
-NATIVE_2578:
+NEGATE_DE:
         LD      A,D
         CPL
         LD      D,A
@@ -918,7 +921,7 @@ NATIVE_2578:
         INC     DE
         RET
 
-NATIVE_2580:
+GET_TRACKED_PATTERN_COORDINATES:
         LD      DE,$0609
         LD      H,D
         LD      L,E
@@ -926,7 +929,7 @@ NATIVE_2580:
         LD      B,(IX+$04)
         RET
 
-NATIVE_258C:
+GET_ALTERNATE_PATTERN_COORDINATES:
         LD      DE,$080F
         JR      $2583
 
@@ -1062,7 +1065,7 @@ CHECK_PLAYER_END:
 ADVANCE_PLAYER:
         LD      B,$04
 
-NATIVE_2632:
+ADVANCE_PLAYER_LOOP:
         LD      A,($4FF3)
         INC     A
         LD      C,A
@@ -1070,15 +1073,15 @@ NATIVE_2632:
         INC     (HL)
         LD      A,(HL)
         CP      C
-        JR      C,NATIVE_2641
+        JR      C,CHECK_NEXT_PLAYER
         LD      (HL),$01
 
-NATIVE_2641:
+CHECK_NEXT_PLAYER:
         CALL    $3146
         AND     A
         JP      NZ,$2245
-        DJNZ    NATIVE_2632
-        JP      NATIVE_2AE6
+        DJNZ    ADVANCE_PLAYER_LOOP
+        JP      SET_DISPLAY_PORT_07
 
 TEXT_GAME_OVER:
         DB      "GAME OVER",0
@@ -1096,7 +1099,7 @@ UPDATE_GAME_STATE_FLAGS:
         BIT     6,(HL)
         RET     Z
         BIT     2,(HL)
-        JP      Z,NATIVE_34C7
+        JP      Z,SELECT_BONUS_DISPLAY_TEXT
         LD      HL,$4FDE
         SET     6,(HL)
         RET
@@ -1127,10 +1130,10 @@ SERVICE_COUNTER_7:
         DB      DECCTS+1,$80
         RET
 
-NATIVE_268F:
+CLEAR_OBJECT_FLAGS_B:
         LD      B,$00
 
-NATIVE_2691:
+CHECK_PLAYER_ACTIVE:
         LD      A,($4E38)
         AND     $C0
         CP      $80
@@ -1163,7 +1166,7 @@ NATIVE_2691:
         OR      (HL)
         RLA
         JR      C,$26F7
-        JP      NATIVE_3461
+        JP      SET_DISPLAY_MODE_10
 
 ;*******************************************************************************
 ; Select a native target using BIOS INDEXW and jump through HL.
@@ -1220,10 +1223,10 @@ OBJECT_INIT_SLOT:
         SET     0,B
         LD      A,($4F1E)
         BIT     6,A
-        JP      NZ,NATIVE_2691
+        JP      NZ,CHECK_PLAYER_ACTIVE
         LD      IX,$4E9A
         BIT     7,(IX+$00)
-        JP      NZ,NATIVE_2691
+        JP      NZ,CHECK_PLAYER_ACTIVE
         LD      HL,$4F41
         SET     1,(HL)
         RST     $08
@@ -1247,12 +1250,12 @@ OBJECT_STORE_ATTRIBUTES:
         LD      A,C
         CP      B
         LD      A,$80
-        JR      Z,NATIVE_2745
+        JR      Z,STORE_OBJECT_FLAGS
         SET     3,A
-        JR      C,NATIVE_2745
+        JR      C,STORE_OBJECT_FLAGS
         XOR     $0C
 
-NATIVE_2745:
+STORE_OBJECT_FLAGS:
         OR      D
         LD      (IX+$00),A
         RET
@@ -1279,12 +1282,12 @@ OBJECT_ALLOCATE_SLOT:
         LD      HL,$4F21
         LD      A,(HL)
         AND     A
-        JP      Z,NATIVE_2691
+        JP      Z,CHECK_PLAYER_ACTIVE
         LD      IX,$4ECE
         LD      DE,$0011
         LD      C,$08
         CALL    $26E5
-        JP      NZ,NATIVE_2691
+        JP      NZ,CHECK_PLAYER_ACTIVE
         CALL    $282E
         RET     NC
         LD      (IX+$04),B
@@ -1307,11 +1310,11 @@ OBJECT_UPDATE_COORDINATES:
         ADD     HL,BC
         PUSH    HL
         BIT     4,(HL)
-        JR      NZ,NATIVE_2790
+        JR      NZ,SAVE_INDEXED_PATTERN_CONTEXT
         LD      C,$05
         ADD     HL,BC
 
-NATIVE_2790:
+SAVE_INDEXED_PATTERN_CONTEXT:
         PUSH    HL
         PUSH    IY
         POP     HL
@@ -1319,7 +1322,7 @@ NATIVE_2790:
         ADD     HL,BC
         ADD     HL,BC
         EX      (SP),HL
-        CALL    NATIVE_27AA
+        CALL    SELECT_RENDER_CONTROL
         EX      (SP),HL
         LD      E,(HL)
         INC     HL
@@ -1340,20 +1343,20 @@ NATIVE_2790:
 OBJECT_WRITE_DESCRIPTOR:
         RET
 
-NATIVE_27AA:
+SELECT_RENDER_CONTROL:
         LD      A,($4F24)
         BIT     2,A
         LD      C,$20
-        JR      Z,NATIVE_27B5
+        JR      Z,MERGE_RENDER_CONTROL
         LD      C,$10
 
-NATIVE_27B5:
+MERGE_RENDER_CONTROL:
         LD      A,E
         AND     $03
         OR      C
         INC     HL
         LD      (HL),A
-        CALL    NATIVE_30AD
+        CALL    PREPARE_DISPLAY_ROW_OFFSET
         INC     HL
         LD      (HL),E
         INC     HL
@@ -1368,10 +1371,10 @@ UPDATE_VIDEO_PATTERN:
         LD      HL,$411D
         LD      C,$04
 
-NATIVE_27C8:
+INITIALIZE_ROW_LOOP:
         LD      B,$08
 
-NATIVE_27CA:
+RANDOMIZE_ROW_VALUE:
         PUSH    HL
         EXX
         POP     HL
@@ -1381,38 +1384,38 @@ NATIVE_27CA:
         LD      B,A
         LD      DE,$0028
 
-NATIVE_27D5:
+ADVANCE_ROW_ADDRESS:
         ADD     HL,DE
-        DJNZ    NATIVE_27D5
+        DJNZ    ADVANCE_ROW_ADDRESS
         RST     $08
         INC     A
         LD      B,A
 
-NATIVE_27DB:
+WAIT_NONZERO_RANDOM:
         RST     $08
-        JR      Z,NATIVE_27DB
+        JR      Z,WAIT_NONZERO_RANDOM
 
-NATIVE_27DE:
+ROTATE_RANDOM_PIXEL:
         RLCA
         RLCA
-        DJNZ    NATIVE_27DE
+        DJNZ    ROTATE_RANDOM_PIXEL
         LD      (HL),A
         EXX
         INC     HL
         INC     HL
         INC     HL
         INC     HL
-        DJNZ    NATIVE_27CA
+        DJNZ    RANDOMIZE_ROW_VALUE
         LD      DE,$0261
         BIT     0,C
-        JR      Z,NATIVE_27F3
+        JR      Z,ADVANCE_DISPLAY_ROW
         DEC     DE
         DEC     DE
 
-NATIVE_27F3:
+ADVANCE_DISPLAY_ROW:
         ADD     HL,DE
         DEC     C
-        JR      NZ,NATIVE_27C8
+        JR      NZ,INITIALIZE_ROW_LOOP
         RET
 
 ;*******************************************************************************
@@ -1434,12 +1437,12 @@ OBJECT_ALLOCATE_SECOND_SLOT:
         LD      HL,$4F22
         LD      A,(HL)
         AND     A
-        JP      Z,NATIVE_2691
+        JP      Z,CHECK_PLAYER_ACTIVE
         LD      IX,$4EF0
         LD      DE,$0017
         LD      C,$80
         CALL    $26E5
-        JP      NZ,NATIVE_2691
+        JP      NZ,CHECK_PLAYER_ACTIVE
         CALL    $282E
         RET     NC
         LD      (IX+$04),B
@@ -1459,37 +1462,37 @@ CHECK_OBJECT_SPACING:
         AND     $1F
         BIT     4,A
         LD      B,$14
-        JR      Z,NATIVE_2839
+        JR      Z,COMBINE_OBJECT_FLAGS
         LD      B,$26
 
-NATIVE_2839:
+COMBINE_OBJECT_FLAGS:
         ADD     A,B
         LD      B,A
         LD      C,$82
         LD      A,($4EF0)
         RLA
-        JR      NC,NATIVE_2848
+        JR      NC,TEST_OBJECT_4F07
         LD      A,($4EF2)
         CP      C
         RET     NC
 
-NATIVE_2848:
+TEST_OBJECT_4F07:
         LD      A,($4F07)
         RLA
-        JR      NC,NATIVE_2853
+        JR      NC,TEST_OBJECT_4ECE
         LD      A,($4F09)
         CP      C
         RET     NC
 
-NATIVE_2853:
+TEST_OBJECT_4ECE:
         LD      A,($4ECE)
         RLA
-        JR      NC,NATIVE_285E
+        JR      NC,TEST_OBJECT_4EDF
         LD      A,($4ED0)
         CP      C
         RET     NC
 
-NATIVE_285E:
+TEST_OBJECT_4EDF:
         LD      A,($4EDF)
         RLA
         CCF
@@ -1504,12 +1507,12 @@ NATIVE_285E:
 
 UPDATE_TRACKING_OBJECT:
         LD      IX,$4EF0
-        CALL    NATIVE_2874
+        CALL    CHECK_SECONDARY_OBJECT_FLAGS
         LD      IX,$4F07
 
-NATIVE_2874:
+CHECK_SECONDARY_OBJECT_FLAGS:
         BIT     6,(IX+$11)
-        JP      NZ,NATIVE_29CE
+        JP      NZ,CLEAR_SECONDARY_INTERCEPT_FLAG
         LD      B,(IX+$00)
         LD      C,(IX+$06)
         BIT     7,C
@@ -1517,43 +1520,43 @@ NATIVE_2874:
         BIT     7,B
         RET     Z
         BIT     6,B
-        JP      NZ,NATIVE_2950
+        JP      NZ,ADVANCE_SECONDARY_PHASE
         BIT     5,B
-        JP      NZ,NATIVE_296A
+        JP      NZ,SELECT_SECONDARY_PATTERN_INDEX
         BIT     3,C
-        JP      NZ,NATIVE_296A
+        JP      NZ,SELECT_SECONDARY_PATTERN_INDEX
         LD      A,($4F24)
         RRA
-        JP      C,NATIVE_2961
+        JP      C,DEACTIVATE_SECONDARY_OBJECT
         LD      IY,$4E38
         LD      C,$00
         LD      A,(IY+$02)
         SUB     (IX+$02)
-        JR      NC,NATIVE_28AF
+        JR      NC,MEASURE_SECONDARY_Y_DELTA
         NEG
         SET     0,C
 
-NATIVE_28AF:
+MEASURE_SECONDARY_Y_DELTA:
         LD      E,A
         LD      A,(IY+$04)
         SUB     (IX+$04)
-        JR      NC,NATIVE_28BC
+        JR      NC,SELECT_LARGER_DELTA
         NEG
         SET     1,C
 
-NATIVE_28BC:
+SELECT_LARGER_DELTA:
         LD      D,A
         CP      E
-        JR      NC,NATIVE_28C1
+        JR      NC,INITIALIZE_DELTA_SCALE
         LD      A,E
 
-NATIVE_28C1:
+INITIALIZE_DELTA_SCALE:
         LD      H,$04
 
-NATIVE_28C3:
+DIVIDE_DELTA_LOOP:
         DEC     H
         SUB     $28
-        JR      NC,NATIVE_28C3
+        JR      NC,DIVIDE_DELTA_LOOP
         LD      A,H
         RLCA
         RLCA
@@ -1574,17 +1577,17 @@ NATIVE_28C3:
         LD      D,H
         LD      E,H
         EX      DE,HL
-        JR      C,NATIVE_28ED
+        JR      C,CHECK_HORIZONTAL_SIGN
         BIT     1,C
-        CALL    NZ,NATIVE_2578
+        CALL    NZ,NEGATE_DE
         EX      DE,HL
-        JR      NATIVE_28F2
+        JR      UPDATE_SECONDARY_X
 
-NATIVE_28ED:
+CHECK_HORIZONTAL_SIGN:
         BIT     0,C
-        CALL    NZ,NATIVE_2578
+        CALL    NZ,NEGATE_DE
 
-NATIVE_28F2:
+UPDATE_SECONDARY_X:
         PUSH    HL
         LD      C,$00
         LD      L,(IX+$01)
@@ -1592,41 +1595,41 @@ NATIVE_28F2:
         RST     $20
         LD      A,H
         CP      $04
-        JR      C,NATIVE_2911
+        JR      C,UPDATE_SECONDARY_Y
         CP      $94
-        JR      NC,NATIVE_2911
+        JR      NC,UPDATE_SECONDARY_Y
         CP      (IX+$02)
-        JR      Z,NATIVE_290B
+        JR      Z,STORE_SECONDARY_X
         INC     C
 
-NATIVE_290B:
+STORE_SECONDARY_X:
         LD      (IX+$01),L
         LD      (IX+$02),H
 
-NATIVE_2911:
+UPDATE_SECONDARY_Y:
         POP     DE
         LD      L,(IX+$03)
         LD      H,(IX+$04)
         RST     $20
         LD      A,H
         CP      $0C
-        JR      C,NATIVE_292E
+        JR      C,HANDLE_SECONDARY_BOUNDARY
         CP      $51
-        JR      NC,NATIVE_292E
+        JR      NC,HANDLE_SECONDARY_BOUNDARY
         CP      (IX+$04)
-        JR      Z,NATIVE_2928
+        JR      Z,STORE_SECONDARY_Y
         INC     C
 
-NATIVE_2928:
+STORE_SECONDARY_Y:
         LD      (IX+$03),L
         LD      (IX+$04),H
 
-NATIVE_292E:
+HANDLE_SECONDARY_BOUNDARY:
         DEC     C
         RET     M
-        CALL    NATIVE_2C3E
+        CALL    UPDATE_OBJECT_PHASE_BITS
 
-NATIVE_2933:
+PREPARE_SECONDARY_PATTERN:
         LD      A,(IX+$00)
         AND     $0F
         LD      E,(IX+$02)
@@ -1634,25 +1637,25 @@ NATIVE_2933:
         LD      BC,$0006
         BIT     6,(IX+$00)
         LD      HL,$3DC6
-        JR      Z,NATIVE_294D
+        JR      Z,DRAW_SECONDARY_PATTERN
         LD      HL,$3DE6
 
-NATIVE_294D:
+DRAW_SECONDARY_PATTERN:
         JP      $2781
 
-NATIVE_2950:
+ADVANCE_SECONDARY_PHASE:
         RES     3,(IX+$06)
         LD      (IX+$05),$04
         INC     (IX+$00)
         BIT     2,(IX+$00)
-        JR      Z,NATIVE_2933
+        JR      Z,PREPARE_SECONDARY_PATTERN
 
-NATIVE_2961:
+DEACTIVATE_SECONDARY_OBJECT:
         LD      (IX+$00),$00
         SET     7,(IX+$06)
         RET
 
-NATIVE_296A:
+SELECT_SECONDARY_PATTERN_INDEX:
         LD      A,B
         RRA
         RRA
@@ -1664,15 +1667,15 @@ NATIVE_296A:
         LD      B,$00
         RST     $30
         LD      B,$01
-        CALL    NATIVE_29EF
-        CALL    NATIVE_2DAB
+        CALL    DECREMENT_PLAYER_VALUE
+        CALL    DISPLAY_SELECTION_DIGIT
         LD      HL,$4F41
         SET     4,(HL)
-        CALL    NATIVE_2999
+        CALL    GET_SECONDARY_PATTERN
         CALL    $3431
-        CALL    NATIVE_29AD
-        CALL    NATIVE_2E0C
-        CALL    NATIVE_2C4C
+        CALL    SELECT_ALTERNATE_PATTERN
+        CALL    CHECK_PLAYER_INTERCEPT
+        CALL    SET_OBJECT_PHASE_40
         JR      $2933
 
 ;*******************************************************************************
@@ -1682,7 +1685,7 @@ NATIVE_296A:
 OBJECT_INDEX_VALUES:
         DB      $40,$30,$20,$10
 
-NATIVE_2999:
+GET_SECONDARY_PATTERN:
         LD      A,(IX+$00)
         RRA
         RRA
@@ -1691,14 +1694,14 @@ NATIVE_2999:
         DB      INDEXW+1
         DW      $29C2
 
-NATIVE_29A4:
+LOAD_PATTERN_COORDINATES:
         LD      H,D
         LD      L,E
         LD      C,(IX+$02)
         LD      B,(IX+$04)
         RET
 
-NATIVE_29AD:
+SELECT_ALTERNATE_PATTERN:
         LD      A,(IX+$00)
         RRA
         RRA
@@ -1706,7 +1709,7 @@ NATIVE_29AD:
         RST     $38
         DB      INDEXW+1
         DW      $29BA
-        JR      NATIVE_29A4
+        JR      LOAD_PATTERN_COORDINATES
 
 ;*******************************************************************************
 ; Indexed direction and coordinate values.
@@ -1717,7 +1720,7 @@ TRACKING_DIRECTION_VALUES:
         DB      $06,$03,$08,$05,$0A,$07,$0C,$09
         DB      $08,$10,$18,$20
 
-NATIVE_29CE:
+CLEAR_SECONDARY_INTERCEPT_FLAG:
         RES     6,(IX+$11)
         LD      C,(IX+$15)
         LD      B,(IX+$16)
@@ -1725,30 +1728,30 @@ NATIVE_29CE:
         LD      DE,$0813
         LD      A,(IX+$11)
         BIT     5,A
-        JR      Z,NATIVE_29E7
+        JR      Z,CHECK_INTERCEPT_ORIENTATION
         LD      E,$1B
 
-NATIVE_29E7:
+CHECK_INTERCEPT_ORIENTATION:
         BIT     4,A
-        JR      NZ,NATIVE_29EC
+        JR      NZ,PROCESS_INTERCEPT
         EX      DE,HL
 
-NATIVE_29EC:
-        JP      NATIVE_2E0C
+PROCESS_INTERCEPT:
+        JP      CHECK_PLAYER_INTERCEPT
 
-NATIVE_29EF:
+DECREMENT_PLAYER_VALUE:
         CALL    $31EB
         SUB     B
         LD      (HL),A
         RET     NZ
         LD      HL,$4F1E
         BIT     5,(HL)
-        JR      NZ,NATIVE_2A02
+        JR      NZ,CLEAR_PENDING_DISPLAY_COUNT
         LD      A,$10
         LD      ($4FD7),A
         RET
 
-NATIVE_2A02:
+CLEAR_PENDING_DISPLAY_COUNT:
         XOR     A
         LD      ($4FD7),A
         DI
@@ -1772,10 +1775,10 @@ UPDATE_PENDING_FLAGS:
 UPDATE_PENDING_DISPLAY:
         CALL    $2A06
 
-NATIVE_2A1E:
+COPY_PLAYER_DISPLAY_PATTERN:
         LD      HL,$4F24
         SET     3,(HL)
-        LD      HL,$2A2A
+        LD      HL,PLAYER_DISPLAY_DESCRIPTOR
         DI
         JP      $36CB
 
@@ -1783,9 +1786,9 @@ NATIVE_2A1E:
 ; Native pattern copy descriptor at the foreground display entry.
 ;*******************************************************************************
 PLAYER_DISPLAY_DESCRIPTOR:
-        DB      $20,$DE
-        DW      $2F06
-        DB      $2A
+        DB      $20              ; Magic control
+        DW      $06DE            ; Destination
+        DW      PATTERN_2A2F     ; Source pattern
 
 PATTERN_2A2F:
         DB      $02,$06 ; Width, height
@@ -1874,8 +1877,9 @@ DRAW_PLAYER_STATUS_UPI:
 ; Display player status values, draw rectangle and prompt text.
 ;*******************************************************************************
 
+        DB      XINTC
+
 DRAW_PLAYER_STATUS_VALUES:
-        LD      (BC),A
         LD      HL,$4F2A
         LD      DE,$2960
         LD      BC,$8268
@@ -1909,7 +1913,7 @@ DRAW_PLAYER_STATUS_VALUES:
         DB      STRDIS+1,$18,$53,$24,$28,$2B
         RET     
 
-NATIVE_2AE6:
+SET_DISPLAY_PORT_07:
         LD      A,$7D
         OUT     ($07),A
 
@@ -1927,20 +1931,20 @@ DISPLAY_AND_PAUSE:
         DB      PAWS+1,$78
         DB      $78
 
-NATIVE_2AF5:
+CHECK_TRIGGER_WAIT_FLAG:
         LD      HL,$4FD8
         BIT     7,(HL)
         RET     Z
         LD      (HL),$99
-        CALL    NATIVE_22E5
+        CALL    READ_TRIGGER_INPUT
         RET     Z
         LD      (HL),$00
         LD      HL,$4FDE
         SET     7,(HL)
 
-NATIVE_2B08:
-        CALL    NATIVE_22E5
-        JR      NZ,NATIVE_2B08
+WAIT_TRIGGER_RELEASE:
+        CALL    READ_TRIGGER_INPUT
+        JR      NZ,WAIT_TRIGGER_RELEASE
         RET
 
 ;*******************************************************************************
@@ -1985,7 +1989,7 @@ ALLOCATE_SECONDARY_OBJECT:
         LD      (IX+$02),$8C
         LD      (IX+$00),$80
         JP      C,CHECK_OBJECT_INTERACTION
-        JP      NATIVE_2CB1
+        JP      LOAD_INTERCEPT_RECORD
 
 ;*******************************************************************************
 ; Update secondary object coordinates and flags.
@@ -1993,10 +1997,10 @@ ALLOCATE_SECONDARY_OBJECT:
 
 UPDATE_SECONDARY_OBJECT_PAIR:
         LD      IX,$4EAC
-        CALL    NATIVE_2B72
+        CALL    READ_SECONDARY_SLOT_FLAGS
         LD      IX,$4EBD
 
-NATIVE_2B72:
+READ_SECONDARY_SLOT_FLAGS:
         LD      B,(IX+$00)
         LD      C,(IX+$06)
         BIT     7,C
@@ -2004,14 +2008,14 @@ NATIVE_2B72:
         BIT     7,B
         RET     Z
         BIT     6,B
-        JP      NZ,NATIVE_2C09
+        JP      NZ,ADVANCE_SLOT_PHASE
         BIT     5,B
-        JP      NZ,NATIVE_2C24
+        JP      NZ,SIGNAL_SLOT_EVENT
         BIT     3,C
-        JP      NZ,NATIVE_2C24
+        JP      NZ,SIGNAL_SLOT_EVENT
         LD      A,($4F24)
         RRA
-        JP      C,NATIVE_2C1B
+        JP      C,DEACTIVATE_SLOT
         LD      C,$00
         LD      L,(IX+$01)
         LD      H,(IX+$02)
@@ -2022,27 +2026,27 @@ NATIVE_2B72:
         ADD     HL,DE
         LD      A,H
         CP      $A0
-        JR      NC,NATIVE_2C1B
+        JR      NC,DEACTIVATE_SLOT
         CP      (IX+$02)
-        JR      Z,NATIVE_2BB0
+        JR      Z,STORE_SLOT_X
         INC     C
 
-NATIVE_2BB0:
+STORE_SLOT_X:
         LD      (IX+$01),L
         LD      (IX+$02),H
         RST     $10
         CP      $07
         LD      DE,$0040
-        JR      C,NATIVE_2BC0
+        JR      C,SELECT_SLOT_Y_DELTA
         LD      E,$60
 
-NATIVE_2BC0:
+SELECT_SLOT_Y_DELTA:
         LD      A,(IX+$00)
         AND     $0C
-        JR      NZ,NATIVE_2BC8
+        JR      NZ,APPLY_SLOT_Y_DELTA
         LD      E,D
 
-NATIVE_2BC8:
+APPLY_SLOT_Y_DELTA:
         SUB     $04
         CALL    Z,$2578
         LD      L,(IX+$03)
@@ -2050,22 +2054,22 @@ NATIVE_2BC8:
         ADD     HL,DE
         LD      A,H
         CP      (IX+$04)
-        JR      Z,NATIVE_2BDB
+        JR      Z,CHECK_SLOT_Y_LIMITS
         INC     C
 
-NATIVE_2BDB:
+CHECK_SLOT_Y_LIMITS:
         SUB     $08
         CP      $4F
-        JR      NC,NATIVE_2BE7
+        JR      NC,HANDLE_SLOT_BOUNDARY
         LD      (IX+$03),L
         LD      (IX+$04),H
 
-NATIVE_2BE7:
+HANDLE_SLOT_BOUNDARY:
         DEC     C
         RET     M
         CALL    $2C3E
 
-NATIVE_2BEC:
+PREPARE_SLOT_PATTERN:
         LD      A,(IX+$00)
         AND     $03
         LD      E,(IX+$02)
@@ -2073,38 +2077,38 @@ NATIVE_2BEC:
         LD      BC,$0006
         BIT     6,(IX+$00)
         LD      HL,$3DA6
-        JR      Z,NATIVE_2C06
+        JR      Z,DRAW_SLOT_PATTERN
         LD      HL,$3DAE
 
-NATIVE_2C06:
+DRAW_SLOT_PATTERN:
         JP      $2781
 
-NATIVE_2C09:
+ADVANCE_SLOT_PHASE:
         RES     3,(IX+$06)
         LD      (IX+$05),$04
         INC     (IX+$00)
         LD      A,(IX+$00)
         AND     $03
-        JR      NZ,NATIVE_2BEC
+        JR      NZ,PREPARE_SLOT_PATTERN
 
-NATIVE_2C1B:
+DEACTIVATE_SLOT:
         LD      (IX+$00),$00
         SET     7,(IX+$06)
         RET
 
-NATIVE_2C24:
+SIGNAL_SLOT_EVENT:
         LD      HL,$4F42
         SET     3,(HL)
         CALL    $2C4C
         CALL    $2C57
         CALL    $3431
-        CALL    NATIVE_2C64
+        CALL    GET_ALTERNATE_SLOT_COORDINATES
         CALL    $2E0C
         LD      BC,$0005
         RST     $30
-        JR      NATIVE_2BEC
+        JR      PREPARE_SLOT_PATTERN
 
-NATIVE_2C3E:
+UPDATE_OBJECT_PHASE_BITS:
         LD      A,B
         AND     $FC
         LD      C,A
@@ -2116,21 +2120,21 @@ NATIVE_2C3E:
         LD      B,A
         RET
 
-NATIVE_2C4C:
+SET_OBJECT_PHASE_40:
         LD      A,(IX+$00)
         AND     $F0
         OR      $40
         LD      (IX+$00),A
         RET
 
-NATIVE_2C57:
+GET_SLOT_PATTERN_COORDINATES:
         LD      HL,$0D10
         LD      DE,$0508
         LD      C,(IX+$02)
         LD      B,(IX+$04)
         RET
 
-NATIVE_2C64:
+GET_ALTERNATE_SLOT_COORDINATES:
         LD      HL,$0812
         LD      DE,$080E
         JR      $2C5D
@@ -2177,13 +2181,13 @@ OBJECT_DELTA_LOOKUP:
 CHECK_OBJECT_INTERACTION:
         LD      HL,$4FDB
         LD      IY,$4EAC
-        JR      NATIVE_2CB8
+        JR      CHECK_INTERCEPT_RECORD_ACTIVE
 
-NATIVE_2CB1:
+LOAD_INTERCEPT_RECORD:
         LD      HL,$4FDC
         LD      IY,$4EBD
 
-NATIVE_2CB8:
+CHECK_INTERCEPT_RECORD_ACTIVE:
         LD      A,(IY+$00)
         AND     $C0
         CP      $80
@@ -2197,16 +2201,16 @@ NATIVE_2CB8:
         LD      C,$00
         LD      A,(IX+$02)
         CP      (IY+$02)
-        JR      NC,NATIVE_2CE8
+        JR      NC,STORE_INTERCEPT_FLAGS
         LD      A,(IX+$04)
         SUB     (IY+$04)
-        JR      Z,NATIVE_2CE8
+        JR      Z,STORE_INTERCEPT_FLAGS
         BIT     7,E
         LD      C,$04
-        JR      C,NATIVE_2CE8
+        JR      C,STORE_INTERCEPT_FLAGS
         LD      C,$08
 
-NATIVE_2CE8:
+STORE_INTERCEPT_FLAGS:
         LD      A,(IY+$00)
         AND     $F3
         OR      C
@@ -2239,19 +2243,19 @@ NATIVE_2CE8:
         LD      (IX+$00),$8E
         RET
 
-NATIVE_2D2B:
+UPDATE_PLAYER_AXIS_VALUE:
         LD      HL,$4F1F
         LD      A,($4E38)
         LD      C,A
         RRA
         RRA
-        CALL    NATIVE_2D39
+        CALL    CHECK_PLAYER_AXIS_MODE
         LD      A,C
         INC     HL
 
-NATIVE_2D39:
+CHECK_PLAYER_AXIS_MODE:
         AND     $03
-        JR      NZ,NATIVE_2D4F
+        JR      NZ,SELECT_AXIS_ADJUSTMENT
         LD      A,(HL)
         AND     A
         RET     Z
@@ -2261,37 +2265,37 @@ NATIVE_2D39:
         RET     Z
         RLA
         LD      A,$01
-        JR      C,NATIVE_2D4D
+        JR      C,APPLY_AXIS_ADJUSTMENT
         LD      A,$FF
 
-NATIVE_2D4D:
-        JR      NATIVE_2D60
+APPLY_AXIS_ADJUSTMENT:
+        JR      ADD_AXIS_ADJUSTMENT
 
-NATIVE_2D4F:
+SELECT_AXIS_ADJUSTMENT:
         DEC     A
         LD      A,(HL)
         RLA
-        JR      NZ,NATIVE_2D5B
-        CALL    NC,NATIVE_2D57
+        JR      NZ,CHECK_POSITIVE_ADJUSTMENT
+        CALL    NC,SET_NEGATIVE_AXIS_ADJUSTMENT
 
-NATIVE_2D57:
+SET_NEGATIVE_AXIS_ADJUSTMENT:
         LD      A,$FF
-        JR      NATIVE_2D60
+        JR      ADD_AXIS_ADJUSTMENT
 
-NATIVE_2D5B:
-        CALL    C,NATIVE_2D5E
+CHECK_POSITIVE_ADJUSTMENT:
+        CALL    C,SET_POSITIVE_AXIS_ADJUSTMENT
 
-NATIVE_2D5E:
+SET_POSITIVE_AXIS_ADJUSTMENT:
         LD      A,$01
 
-NATIVE_2D60:
+ADD_AXIS_ADJUSTMENT:
         ADD     A,(HL)
         CP      $21
-        JR      C,NATIVE_2D68
+        JR      C,STORE_PLAYER_AXIS_VALUE
         CP      $E0
         RET     C
 
-NATIVE_2D68:
+STORE_PLAYER_AXIS_VALUE:
         LD      (HL),A
         RET
 
@@ -2313,27 +2317,27 @@ DRAW_PLAYER_DISPLAY:
         LD      E,$20
         LD      BC,$8204
 
-NATIVE_2D8D:
+DISPLAY_NUMBER_DI:
         DI
         RST     $38
         DB      $36
         RET
 
-NATIVE_2D91:
+DISPLAY_PLAYER_STATE_NUMBER:
         RST     $10
         LD      BC,$C208
         LD      DE,$0280
         LD      IX,$020D
-        CALL    NATIVE_2D8D
+        CALL    DISPLAY_NUMBER_DI
         RST     $18
         RST     $38
         DB      INDEXB+1
         DW      $4F3B
         LD      C,$0C
-        JR      NATIVE_2D8D
+        JR      DISPLAY_NUMBER_DI
         CALL    $2DBC
 
-NATIVE_2DAB:
+DISPLAY_SELECTION_DIGIT:
         CALL    $31EB
         LD      E,$70
         LD      C,$08
@@ -2375,31 +2379,31 @@ RESET_PLAYER_OBJECT:
         LD      (IY+$00),A
         LD      A,($4F1E)
         BIT     2,A
-        JR      NZ,NATIVE_2DF4
+        JR      NZ,DRAW_PLAYER_INTERCEPT_PATTERN
         LD      (IY+$00),$A0
         CALL    $31AB
 
-NATIVE_2DF4:
-        JP      NATIVE_2FDF
+DRAW_PLAYER_INTERCEPT_PATTERN:
+        JP      PREPARE_PLAYER_PATTERN
 
-NATIVE_2DF7:
-        CALL    NATIVE_2C64
-        JR      NATIVE_2E04
+GET_INTERCEPT_SLOT_COORDINATES:
+        CALL    GET_ALTERNATE_SLOT_COORDINATES
+        JR      CHECK_INTERCEPT_OBJECT_ACTIVE
 
-NATIVE_2DFC:
+GET_INTERCEPT_ALTERNATE_PATTERN:
         CALL    $29AD
-        JR      NATIVE_2E04
+        JR      CHECK_INTERCEPT_OBJECT_ACTIVE
 
-NATIVE_2E01:
-        CALL    NATIVE_258C
+GET_INTERCEPT_TRACKED_PATTERN:
+        CALL    GET_ALTERNATE_PATTERN_COORDINATES
 
-NATIVE_2E04:
+CHECK_INTERCEPT_OBJECT_ACTIVE:
         LD      A,(IX+$00)
         AND     $C0
         CP      $80
         RET     NZ
 
-NATIVE_2E0C:
+CHECK_PLAYER_INTERCEPT:
         LD      IY,$4E38
         LD      A,(IY+$00)
         AND     $C0
@@ -2416,7 +2420,7 @@ NATIVE_2E0C:
         CP      E
         RET     NC
 
-NATIVE_2E26:
+SET_PLAYER_INTERCEPT_STATE:
         SET     6,(IY+$00)
         LD      (IY+$05),$08
         LD      HL,$4F40
@@ -2439,28 +2443,28 @@ UPDATE_PLAYER_OBJECT_STATE:
         JR      NC,$2E26
         LD      IX,$4E9A
         CALL    READ_OBJECT_PATTERN_POINTER
-        CALL    NATIVE_2E04
+        CALL    CHECK_INTERCEPT_OBJECT_ACTIVE
         LD      IX,$4ECE
-        CALL    NATIVE_2E01
+        CALL    GET_INTERCEPT_TRACKED_PATTERN
         LD      IX,$4EDF
-        CALL    NATIVE_2E01
+        CALL    GET_INTERCEPT_TRACKED_PATTERN
         LD      IX,$4EF0
-        CALL    NATIVE_2DFC
+        CALL    GET_INTERCEPT_ALTERNATE_PATTERN
         LD      IX,$4F07
-        CALL    NATIVE_2DFC
+        CALL    GET_INTERCEPT_ALTERNATE_PATTERN
         LD      IX,$4EAC
-        CALL    NATIVE_2DF7
+        CALL    GET_INTERCEPT_SLOT_COORDINATES
         LD      IX,$4EBD
-        CALL    NATIVE_2DF7
+        CALL    GET_INTERCEPT_SLOT_COORDINATES
         BIT     6,(IY+$00)
         RET     Z
         POP     HL
         RET
 
-NATIVE_2E85:
+ADVANCE_PLAYER_INTERCEPT:
         LD      (IY+$06),$08
         DEC     (IY+$05)
-        JP      P,NATIVE_2FDF
+        JP      P,PREPARE_PLAYER_PATTERN
         LD      (IY+$00),$00
         SET     7,(IY+$07)
         CALL    $2A02
@@ -2479,9 +2483,9 @@ NATIVE_2E85:
         LD      A,($4F1E)
         BIT     5,A
         CALL    Z,$2A1E
-        JP      NATIVE_3465
+        JP      CLEAR_DISPLAY_MODE
 
-NATIVE_2EB9:
+CHECK_PLAYER_OBJECT_STATE:
         LD      IY,$4E38
         BIT     7,(IY+$07)
         RET     NZ
@@ -2490,7 +2494,7 @@ NATIVE_2EB9:
         CP      $80
         RET     NZ
         BIT     6,(IY+$00)
-        JR      NZ,NATIVE_2E85
+        JR      NZ,ADVANCE_PLAYER_INTERCEPT
         BIT     3,(IY+$07)
         CALL    NZ,UPDATE_PLAYER_OBJECT_STATE
         LD      HL,$0000
@@ -2501,15 +2505,15 @@ NATIVE_2EB9:
         LD      E,(IY+$02)
         LD      HL,$4F1E
         BIT     4,(HL)
-        JR      Z,NATIVE_2F3D
+        JR      Z,CHECK_HORIZONTAL_OFFSET
         LD      A,E
         SUB     $03
         CP      $03
-        JR      NC,NATIVE_2F03
+        JR      NC,CALCULATE_SIGNED_OBJECT_DELTA
         LD      A,D
         SUB     $0E
         CP      $03
-        JR      NC,NATIVE_2F03
+        JR      NC,CALCULATE_SIGNED_OBJECT_DELTA
         BIT     2,(HL)
         LD      A,$05
         JR      NZ,CALCULATE_PLAYER_MOVEMENT
@@ -2522,73 +2526,73 @@ NATIVE_2EB9:
 CALCULATE_PLAYER_MOVEMENT:
         JP      RESET_PLAYER_OBJECT
 
-NATIVE_2F03:
+CALCULATE_SIGNED_OBJECT_DELTA:
         LD      A,E
         SUB     $04
         PUSH    AF
-        JR      NC,NATIVE_2F0B
+        JR      NC,CALCULATE_VERTICAL_OFFSET
         NEG
 
-NATIVE_2F0B:
+CALCULATE_VERTICAL_OFFSET:
         LD      E,A
         LD      A,D
         SUB     $0F
         PUSH    AF
-        JR      NC,NATIVE_2F14
+        JR      NC,COMPARE_OBJECT_OFFSETS
         NEG
 
-NATIVE_2F14:
+COMPARE_OBJECT_OFFSETS:
         LD      H,A
         CP      E
         PUSH    AF
-        JR      C,NATIVE_2F1B
+        JR      C,DIVIDE_OBJECT_OFFSET
         LD      H,E
         LD      E,A
 
-NATIVE_2F1B:
+DIVIDE_OBJECT_OFFSET:
         LD      A,H
         AND     A
-        JR      Z,NATIVE_2F2A
+        JR      Z,ASSEMBLE_SCALED_DELTA
         XOR     A
         LD      L,A
         LD      D,A
         CALL    $2578
         XOR     A
 
-NATIVE_2F26:
+DIVIDE_OFFSET_LOOP:
         INC     A
         ADD     HL,DE
-        JR      C,NATIVE_2F26
+        JR      C,DIVIDE_OFFSET_LOOP
 
-NATIVE_2F2A:
+ASSEMBLE_SCALED_DELTA:
         LD      L,A
         LD      DE,$0100
         LD      H,E
         POP     AF
-        JR      NC,NATIVE_2F33
+        JR      NC,APPLY_DELTA_SIGNS
         EX      DE,HL
 
-NATIVE_2F33:
+APPLY_DELTA_SIGNS:
         POP     AF
         CALL    NC,$2578
         POP     AF
         CALL    NC,$3036
-        JR      NATIVE_2F85
+        JR      RESTORE_MAIN_REGISTERS
 
-NATIVE_2F3D:
+CHECK_HORIZONTAL_OFFSET:
         LD      A,E
         CP      $08
-        JR      C,NATIVE_2F86
+        JR      C,APPLY_PLAYER_X_AXIS
         SUB     $2D
-        JR      NC,NATIVE_2F48
+        JR      NC,SELECT_HORIZONTAL_OFFSET
         NEG
 
-NATIVE_2F48:
+SELECT_HORIZONTAL_OFFSET:
         CP      E
-        JR      NC,NATIVE_2F4C
+        JR      NC,SCALE_HORIZONTAL_OFFSET
         LD      A,E
 
-NATIVE_2F4C:
+SCALE_HORIZONTAL_OFFSET:
         CALL    SCALE_OBJECT_DELTA
         EXX
         LD      A,$A0
@@ -2597,55 +2601,55 @@ NATIVE_2F4C:
         LD      A,$2D
         SUB     (IY+$04)
         PUSH    AF
-        JR      NC,NATIVE_2F60
+        JR      NC,COMPARE_SCALED_OFFSET
         NEG
 
-NATIVE_2F60:
+COMPARE_SCALED_OFFSET:
         LD      B,A
         CP      C
         PUSH    AF
-        JR      C,NATIVE_2F67
+        JR      C,PREPARE_SCALED_DIVISION
         LD      B,C
         LD      C,A
 
-NATIVE_2F67:
+PREPARE_SCALED_DIVISION:
         LD      E,D
         LD      A,B
         SRL     A
-        JR      Z,NATIVE_2F7D
+        JR      Z,RESTORE_OFFSET_ORDER
         ADD     A,C
         LD      C,$00
 
-NATIVE_2F70:
+DIVIDE_SCALED_OFFSET:
         INC     C
         SUB     B
-        JR      C,NATIVE_2F70
+        JR      C,DIVIDE_SCALED_OFFSET
         LD      B,C
         LD      A,L
         LD      C,$00
 
-NATIVE_2F78:
+DIVIDE_ALTERNATE_OFFSET:
         INC     C
         SUB     B
-        JR      C,NATIVE_2F78
+        JR      C,DIVIDE_ALTERNATE_OFFSET
         LD      E,C
 
-NATIVE_2F7D:
+RESTORE_OFFSET_ORDER:
         POP     AF
-        JR      C,NATIVE_2F81
+        JR      C,APPLY_OFFSET_SIGN
         EX      DE,HL
 
-NATIVE_2F81:
+APPLY_OFFSET_SIGN:
         POP     AF
         CALL    C,$2578
 
-NATIVE_2F85:
+RESTORE_MAIN_REGISTERS:
         EXX
 
-NATIVE_2F86:
+APPLY_PLAYER_X_AXIS:
         LD      C,$00
         LD      A,($4F1F)
-        CALL    NATIVE_3023
+        CALL    GET_PLAYER_AXIS_DELTA
         EXX
         PUSH    HL
         EXX
@@ -2655,17 +2659,17 @@ NATIVE_2F86:
         ADD     HL,DE
         LD      A,H
         CP      $98
-        JR      NC,NATIVE_2FA6
+        JR      NC,APPLY_PLAYER_Y_AXIS
         CP      (IY+$02)
-        JR      Z,NATIVE_2FA3
+        JR      Z,STORE_PLAYER_X
         INC     C
 
-NATIVE_2FA3:
+STORE_PLAYER_X:
         LD      ($4E39),HL
 
-NATIVE_2FA6:
+APPLY_PLAYER_Y_AXIS:
         LD      A,($4F20)
-        CALL    NATIVE_3023
+        CALL    GET_PLAYER_AXIS_DELTA
         EXX
         PUSH    DE
         EXX
@@ -2675,59 +2679,59 @@ NATIVE_2FA6:
         ADD     HL,DE
         LD      A,H
         CP      $08
-        JR      C,NATIVE_2FC8
+        JR      C,CHECK_PLAYER_BOUNDARY
         CP      $54
-        JR      NC,NATIVE_2FC8
+        JR      NC,CHECK_PLAYER_BOUNDARY
         CP      (IX+$04)
-        JR      Z,NATIVE_2FC5
+        JR      Z,STORE_PLAYER_Y
         INC     C
 
-NATIVE_2FC5:
+STORE_PLAYER_Y:
         LD      ($4E3B),HL
 
-NATIVE_2FC8:
+CHECK_PLAYER_BOUNDARY:
         DEC     C
         RET     M
         LD      A,($4F1E)
         BIT     4,A
-        JR      NZ,NATIVE_2FDF
+        JR      NZ,PREPARE_PLAYER_PATTERN
         LD      A,(IY+$00)
         AND     $0F
-        JR      Z,NATIVE_2FDF
+        JR      Z,PREPARE_PLAYER_PATTERN
         RST     $38
         DB      INDEXB+1
         DW      $3018
         LD      (IY+$05),A
 
-NATIVE_2FDF:
+PREPARE_PLAYER_PATTERN:
         LD      E,(IY+$02)
         LD      D,(IY+$04)
         LD      A,(IY+$05)
         LD      BC,$0007
         LD      HL,$3D5E
         BIT     6,(IY+$00)
-        JR      Z,NATIVE_300A
+        JR      Z,DRAW_PLAYER_PATTERN
         PUSH    AF
         RST     $38
         DB      INDEXB+1
         DW      $3011
         ADD     A,E
         CP      $8E
-        JR      NC,NATIVE_2FFF
+        JR      NC,CHECK_PLAYER_DRAW_Y
         LD      E,A
 
-NATIVE_2FFF:
+CHECK_PLAYER_DRAW_Y:
         LD      A,(HL)
         ADD     A,D
         CP      $51
-        JR      NC,NATIVE_3006
+        JR      NC,SELECT_ALTERNATE_PLAYER_PATTERN
         LD      D,A
 
-NATIVE_3006:
+SELECT_ALTERNATE_PLAYER_PATTERN:
         POP     AF
         LD      HL,$3D6E
 
-NATIVE_300A:
+DRAW_PLAYER_PATTERN:
         PUSH    IY
         POP     IX
         JP      $2781
@@ -2741,50 +2745,50 @@ PLAYER_MOVEMENT_LOOKUP:
         DB      $00,$04,$00,$06,$07,$05,$00,$02
         DB      $01,$03
 
-NATIVE_3023:
+GET_PLAYER_AXIS_DELTA:
         LD      HL,$4F1E
         BIT     4,(HL)
         LD      HL,$0000
         RET     NZ
         AND     A
         RET     Z
-        JP      P,NATIVE_303C
+        JP      P,PREPARE_INDEX_STRIDE_8
         NEG
-        CALL    NATIVE_303C
+        CALL    PREPARE_INDEX_STRIDE_8
 
-NATIVE_3036:
+NEGATE_HL:
         EX      DE,HL
-        CALL    NATIVE_2578
+        CALL    NEGATE_DE
         EX      DE,HL
         RET
 
-NATIVE_303C:
+PREPARE_INDEX_STRIDE_8:
         LD      DE,$0008
 
-NATIVE_303F:
+ADD_INDEX_STRIDE_8:
         ADD     HL,DE
         DEC     A
-        JR      NZ,NATIVE_303F
+        JR      NZ,ADD_INDEX_STRIDE_8
         RET
 
-NATIVE_3044:
+CHECK_DISPLAY_UPDATE_FLAGS:
         LD      HL,$4F24
         LD      A,(HL)
         AND     $F0
         RET     Z
         RLA
-        JR      C,NATIVE_3091
+        JR      C,SET_DISPLAY_STATE_BIT5
         RLA
         LD      DE,$4F40
-        JR      C,NATIVE_307E
+        JR      C,CLEAR_DISPLAY_FLAG_HIGH_NIBBLE
         RLA
-        JR      C,NATIVE_309A
+        JR      C,SET_DISPLAY_STATE_BIT7
         SET     5,(HL)
         EX      DE,HL
         SET     0,(HL)
         LD      A,$04
 
-NATIVE_305E:
+SET_DISPLAY_OUTPUT_PORTS:
         OUT     ($09),A
         LD      A,$20
         OUT     ($0C),A
@@ -2792,24 +2796,24 @@ NATIVE_305E:
         LD      DE,$3D12
         LD      C,$13
 
-NATIVE_306C:
+PREPARE_COPY_ROW:
         LD      B,$04
 
-NATIVE_306E:
+COPY_DISPLAY_ROW_BYTE:
         LD      A,(DE)
         INC     DE
         LD      (HL),A
         INC     HL
-        DJNZ    NATIVE_306E
+        DJNZ    COPY_DISPLAY_ROW_BYTE
         PUSH    DE
         LD      DE,$0024
         ADD     HL,DE
         POP     DE
         DEC     C
-        JR      NZ,NATIVE_306C
+        JR      NZ,PREPARE_COPY_ROW
         RET
 
-NATIVE_307E:
+CLEAR_DISPLAY_FLAG_HIGH_NIBBLE:
         LD      A,(HL)
         AND     $0F
         LD      (HL),A
@@ -2819,20 +2823,20 @@ NATIVE_307E:
         LD      HL,$4FDE
         SET     5,(HL)
         LD      A,$26
-        JR      NATIVE_305E
+        JR      SET_DISPLAY_OUTPUT_PORTS
 
-NATIVE_3091:
+SET_DISPLAY_STATE_BIT5:
         RES     7,(HL)
         SET     5,(HL)
         LD      DE,$7D5A
-        JR      NATIVE_30A1
+        JR      SELECT_DISPLAY_COLUMN_COUNT
 
-NATIVE_309A:
+SET_DISPLAY_STATE_BIT7:
         RES     5,(HL)
         SET     7,(HL)
         LD      DE,$5A7D
 
-NATIVE_30A1:
+SELECT_DISPLAY_COLUMN_COUNT:
         LD      C,$02
         JR      Z,$30A7
         LD      C,$06
@@ -2846,7 +2850,7 @@ WRITE_OUTPUT_PAIR:
         OUT     (C),E
         RET
 
-NATIVE_30AD:
+PREPARE_DISPLAY_ROW_OFFSET:
         PUSH    HL
         SRL     E
         SRL     E
@@ -2866,7 +2870,7 @@ NATIVE_30AD:
         POP     HL
         RET
 
-NATIVE_30C2:
+LIMIT_PLAYER_STATE_VALUE:
         RST     $10
         CP      $09
         RET     C
@@ -2894,10 +2898,10 @@ RST18_READ_STATE:
 RST20_INDEX_ADDRESS:
         LD      A,($4F23)
 
-NATIVE_30D9:
+ADD_PLAYER_INDEX_STRIDE:
         ADD     HL,DE
         DEC     A
-        JR      NZ,NATIVE_30D9
+        JR      NZ,ADD_PLAYER_INDEX_STRIDE
         RET
 
 ;*******************************************************************************
@@ -2922,8 +2926,8 @@ DISPLAY_PLAYER_RECORDS:
         LD      DE,$0110
         LD      BC,$C42C
 
-NATIVE_30F3:
-        CALL    NATIVE_3130
+PREPARE_PLAYER_DIGIT_DISPLAY:
+        CALL    DISPLAY_NUMBER_WITH_CONTEXT
         INC     HL
         INC     HL
         PUSH    AF
@@ -2932,7 +2936,7 @@ NATIVE_30F3:
         LD      E,A
         POP     AF
         DEC     A
-        JR      NZ,NATIVE_30F3
+        JR      NZ,PREPARE_PLAYER_DIGIT_DISPLAY
         RET
 
 ;*******************************************************************************
@@ -2945,7 +2949,7 @@ DISPLAY_CHARACTER_SEQUENCE:
         LD      C,$24
         LD      A,$31
 
-NATIVE_310A:
+DISPLAY_PLAYER_CHARACTER:
         RST     $38
         DB      CHRDIS
         PUSH    AF
@@ -2954,7 +2958,7 @@ NATIVE_310A:
         LD      E,A
         POP     AF
         INC     A
-        DJNZ    NATIVE_310A
+        DJNZ    DISPLAY_PLAYER_CHARACTER
         RET
 
 ;*******************************************************************************
@@ -2962,7 +2966,7 @@ NATIVE_310A:
 ;*******************************************************************************
 
 UPDATE_SCORE:
-        CALL    NATIVE_313C
+        CALL    GET_PLAYER_VALUE_ADDRESS
         ADD     HL,DE
         LD      A,C
         ADD     A,(HL)
@@ -2973,13 +2977,13 @@ UPDATE_SCORE:
         ADC     A,(HL)
         DAA
         LD      (HL),A
-        CALL    C,NATIVE_314B
-        CALL    NATIVE_313C
+        CALL    C,SIGNAL_PLAYER_SCORE_EVENT
+        CALL    GET_PLAYER_VALUE_ADDRESS
         ADD     HL,DE
         LD      BC,$C408
         LD      DE,$0148
 
-NATIVE_3130:
+DISPLAY_NUMBER_WITH_CONTEXT:
         PUSH    IX
         LD      IX,$020D
         DI
@@ -2994,10 +2998,10 @@ NATIVE_3130:
 READ_INDEXED_PLAYER_BYTE:
         RET
 
-NATIVE_313C:
+GET_PLAYER_VALUE_ADDRESS:
         LD      HL,$4F32
 
-NATIVE_313F:
+ADD_PLAYER_INDEX:
         RST     $18
         LD      E,A
         LD      D,$00
@@ -3011,16 +3015,16 @@ NATIVE_313F:
 
 READ_PLAYER_COUNT_BYTE:
         LD      HL,$4F2F
-        JR      NATIVE_313F
+        JR      ADD_PLAYER_INDEX
 
-NATIVE_314B:
+SIGNAL_PLAYER_SCORE_EVENT:
         LD      HL,$4F41
         SET     0,(HL)
         LD      B,$05
-        JR      NATIVE_3156
+        JR      ADD_PACKED_PLAYER_VALUE
         LD      B,$01
 
-NATIVE_3156:
+ADD_PACKED_PLAYER_VALUE:
         CALL    $3146
         LD      A,(HL)
         ADD     A,B
@@ -3041,19 +3045,19 @@ INITIALIZE_PLAYER_STATE:
         OR      $05
         OUT     ($01),A
         CALL    INITIALIZE_VIDEO_ROWS
-        CALL    NATIVE_2A1E
+        CALL    COPY_PLAYER_DISPLAY_PATTERN
         RST     $10
         SUB     $04
         LD      B,$89
-        JR      C,NATIVE_318B
+        JR      C,STORE_INITIAL_PLAYER_FLAGS
         LD      B,$88
-        JR      Z,NATIVE_318B
+        JR      Z,STORE_INITIAL_PLAYER_FLAGS
         LD      B,$08
         DEC     A
-        JR      Z,NATIVE_318B
+        JR      Z,STORE_INITIAL_PLAYER_FLAGS
         LD      B,$00
 
-NATIVE_318B:
+STORE_INITIAL_PLAYER_FLAGS:
         LD      A,B
         LD      ($4F1E),A
         LD      A,$08
@@ -3062,13 +3066,13 @@ NATIVE_318B:
         INC     A
         SRL     A
         LD      ($4F23),A
-        CALL    NATIVE_30C2
+        CALL    LIMIT_PLAYER_STATE_VALUE
         RST     $38
         DB      INDEXB+1
         DW      $31DB
         LD      ($4FD6),A
-        CALL    NATIVE_2D91
-        JP      NATIVE_268F
+        CALL    DISPLAY_PLAYER_STATE_NUMBER
+        JP      CLEAR_OBJECT_FLAGS_B
 
 ;*******************************************************************************
 ; Update player selection bits and unpack two state nibbles.
@@ -3124,9 +3128,9 @@ MAKE_BIT_MASK:
         XOR     A
         SCF
 
-NATIVE_31E7:
+ROTATE_MASK_LOOP:
         RLA
-        DJNZ    NATIVE_31E7
+        DJNZ    ROTATE_MASK_LOOP
         RET
 
 ;*******************************************************************************
@@ -3159,7 +3163,7 @@ INITIALIZE_VIDEO_ROWS:
         LD      DE,$0027
         LD      A,$FF
 
-NATIVE_320D:
+READ_INLINE_COUNT:
         EX      (SP),HL
         LD      B,(HL)
         INC     HL
@@ -3167,13 +3171,13 @@ NATIVE_320D:
         EX      AF,AF'
         RST     $28
         RRA
-        JR      C,NATIVE_3217
+        JR      C,SELECT_ALTERNATE_ACCUMULATOR
         DEC     B
 
-NATIVE_3217:
+SELECT_ALTERNATE_ACCUMULATOR:
         EX      AF,AF'
 
-NATIVE_3218:
+STORE_DISPLAY_BYTE_PAIR:
         LD      (HL),A
         INC     HL
         LD      (HL),A
@@ -3184,9 +3188,9 @@ NATIVE_3218:
         LD      (HL),A
         ADD     HL,DE
         EXX
-        DJNZ    NATIVE_3218
+        DJNZ    STORE_DISPLAY_BYTE_PAIR
         SRL     A
-        JR      NZ,NATIVE_320D
+        JR      NZ,READ_INLINE_COUNT
         POP     HL
         RET
 
@@ -3203,14 +3207,14 @@ VIDEO_ROW_COUNTS:
 
 INITIALIZE_INDEXED_RECORD:
         LD      E,$01
-        JR      NATIVE_3240
+        JR      CHECK_SELECTED_DIRECTION
         LD      E,$02
-        JR      NATIVE_3240
+        JR      CHECK_SELECTED_DIRECTION
         LD      E,$03
-        JR      NATIVE_3240
+        JR      CHECK_SELECTED_DIRECTION
         LD      E,$04
 
-NATIVE_3240:
+CHECK_SELECTED_DIRECTION:
         RST     $18
         CP      E
         RET     NZ
@@ -3260,32 +3264,32 @@ SCAN_OBJECT_RECORDS:
         LD      B,$08
         LD      DE,$000A
 
-NATIVE_3298:
+SEARCH_FREE_INDEXED_SLOT:
         BIT     7,(IX+$00)
         RET     Z
         ADD     IX,DE
-        DJNZ    NATIVE_3298
+        DJNZ    SEARCH_FREE_INDEXED_SLOT
         RET
         LD      HL,$4E4A
         LD      B,$08
 
-NATIVE_32A7:
-        CALL    NATIVE_32C0
+UPDATE_RECORD_GROUP_LOOP:
+        CALL    CHECK_RECORD_GROUP_STATE
         LD      DE,$000A
         ADD     HL,DE
-        DJNZ    NATIVE_32A7
+        DJNZ    UPDATE_RECORD_GROUP_LOOP
         RET
         LD      HL,$4E4D
         LD      B,$08
 
-NATIVE_32B6:
+UPDATE_SECOND_RECORD_GROUP_LOOP:
         CALL    $3323
         LD      DE,$000A
         ADD     HL,DE
-        DJNZ    NATIVE_32B6
+        DJNZ    UPDATE_SECOND_RECORD_GROUP_LOOP
         RET
 
-NATIVE_32C0:
+CHECK_RECORD_GROUP_STATE:
         LD      A,(HL)
         AND     $E0
         CP      $80
@@ -3306,11 +3310,11 @@ NATIVE_32C0:
         LD      E,(HL)
         INC     HL
         LD      D,(HL)
-        JR      Z,NATIVE_32E5
+        JR      Z,APPLY_RECORD_COORDINATE
         SRA     D
         SRA     E
 
-NATIVE_32E5:
+APPLY_RECORD_COORDINATE:
         POP     HL
         INC     HL
         LD      A,(HL)
@@ -3331,12 +3335,12 @@ NATIVE_32E5:
         INC     HL
         PUSH    HL
         BIT     4,(HL)
-        JR      NZ,NATIVE_3305
+        JR      NZ,SET_RECORD_RENDER_CONTROL
         INC     HL
         INC     HL
         INC     HL
 
-NATIVE_3305:
+SET_RECORD_RENDER_CONTROL:
         CALL    $27AA
 
 ;*******************************************************************************
@@ -3400,10 +3404,10 @@ OBJECT_REFRESH_FLAGS:
 OBJECT_SET_MAGIC_POINTER:
         BIT     4,(HL)
         LD      DE,$0003
-        JR      Z,NATIVE_3353
+        JR      Z,LOAD_COPY_DESCRIPTOR
         ADD     HL,DE
 
-NATIVE_3353:
+LOAD_COPY_DESCRIPTOR:
         INC     HL
         LD      A,(HL)
         OUT     ($0C),A
@@ -3423,13 +3427,13 @@ OBJECT_SCAN_EIGHT:
         LD      IY,$4E4A
         LD      B,$08
 
-NATIVE_3365:
+UPDATE_INDEXED_RECORD_LOOP:
         PUSH    BC
         CALL    $3372
         POP     BC
         LD      DE,$000A
         ADD     IY,DE
-        DJNZ    NATIVE_3365
+        DJNZ    UPDATE_INDEXED_RECORD_LOOP
         RET
 
 ;*******************************************************************************
@@ -3443,26 +3447,26 @@ UPDATE_PATTERN_OBJECT:
         BIT     7,(IY+$03)
         RET     NZ
         BIT     6,B
-        JR      NZ,NATIVE_33BD
+        JR      NZ,DEACTIVATE_INDEXED_RECORD
         BIT     5,B
         RET     Z
         LD      A,(IY+$01)
         CP      $98
-        JR      C,NATIVE_33C6
+        JR      C,UPDATE_TRACKED_INTERCEPTS
         LD      HL,$4F1E
         BIT     5,(HL)
-        JR      NZ,NATIVE_33BD
+        JR      NZ,DEACTIVATE_INDEXED_RECORD
         LD      A,(IY+$02)
         SUB     $2D
         CP      $02
-        JR      NC,NATIVE_33BD
+        JR      NC,DEACTIVATE_INDEXED_RECORD
         SET     5,(HL)
         LD      HL,$4F41
         SET     3,(HL)
         LD      BC,$0050
         RST     $30
-        CALL    NATIVE_2A1E
-        CALL    NATIVE_30C2
+        CALL    COPY_PLAYER_DISPLAY_PATTERN
+        CALL    LIMIT_PLAYER_STATE_VALUE
         SRL     A
         SUB     $0B
         CPL
@@ -3471,9 +3475,9 @@ UPDATE_PATTERN_OBJECT:
         LD      ($4FD7),A
         CALL    READ_PLAYER_FLAGS
         AND     A
-        CALL    Z,NATIVE_2A02
+        CALL    Z,CLEAR_PENDING_DISPLAY_COUNT
 
-NATIVE_33BD:
+DEACTIVATE_INDEXED_RECORD:
         LD      (IY+$00),$00
         SET     7,(IY+$03)
 
@@ -3484,23 +3488,23 @@ NATIVE_33BD:
 UPDATE_OBJECT_GROUPS:
         RET
 
-NATIVE_33C6:
+UPDATE_TRACKED_INTERCEPTS:
         LD      IX,$4E9A
-        CALL    NATIVE_242A
-        CALL    NATIVE_342A
+        CALL    GET_TRACKER_PATTERN
+        CALL    CHECK_INTERCEPT_ACTIVE
         LD      IX,$4ECE
-        CALL    NATIVE_341D
+        CALL    GET_TRACKED_INTERCEPT_PATTERN
         LD      IX,$4EDF
-        CALL    NATIVE_341D
+        CALL    GET_TRACKED_INTERCEPT_PATTERN
         LD      IX,$4EF0
-        CALL    NATIVE_3422
+        CALL    GET_SECONDARY_INTERCEPT_PATTERN
         LD      IX,$4F07
-        CALL    NATIVE_3422
+        CALL    GET_SECONDARY_INTERCEPT_PATTERN
         LD      IX,$4EAC
-        CALL    NATIVE_3427
+        CALL    GET_SLOT_INTERCEPT_PATTERN
         LD      IX,$4EBD
-        CALL    NATIVE_3427
-        CALL    NATIVE_33BD
+        CALL    GET_SLOT_INTERCEPT_PATTERN
+        CALL    DEACTIVATE_INDEXED_RECORD
         LD      BC,$080B
         LD      IX,$4E38
         LD      A,(IX+$02)
@@ -3515,20 +3519,20 @@ NATIVE_33C6:
         RET     NC
         PUSH    IX
         POP     IY
-        JP      NATIVE_2E26
+        JP      SET_PLAYER_INTERCEPT_STATE
 
-NATIVE_341D:
-        CALL    NATIVE_2580
-        JR      NATIVE_342A
+GET_TRACKED_INTERCEPT_PATTERN:
+        CALL    GET_TRACKED_PATTERN_COORDINATES
+        JR      CHECK_INTERCEPT_ACTIVE
 
-NATIVE_3422:
-        CALL    NATIVE_2999
-        JR      NATIVE_342A
+GET_SECONDARY_INTERCEPT_PATTERN:
+        CALL    GET_SECONDARY_PATTERN
+        JR      CHECK_INTERCEPT_ACTIVE
 
-NATIVE_3427:
-        CALL    NATIVE_2C57
+GET_SLOT_INTERCEPT_PATTERN:
+        CALL    GET_SLOT_PATTERN_COORDINATES
 
-NATIVE_342A:
+CHECK_INTERCEPT_ACTIVE:
         BIT     7,(IX+$00)
         RET     Z
         JR      $344A
@@ -3537,12 +3541,12 @@ NATIVE_342A:
         LD      B,$08
         LD      DE,$000A
 
-NATIVE_343B:
+TEST_INTERCEPT_RECORD_LOOP:
         EXX
         CALL    $3445
         EXX
         ADD     IY,DE
-        DJNZ    NATIVE_343B
+        DJNZ    TEST_INTERCEPT_RECORD_LOOP
         RET
 
 ;*******************************************************************************
@@ -3566,14 +3570,14 @@ OBJECT_COMPARE_COORDINATES:
         SET     5,(IX+$00)
         RET
 
-NATIVE_3461:
+SET_DISPLAY_MODE_10:
         LD      A,$10
-        JR      NATIVE_3466
+        JR      STORE_DISPLAY_MODE_FLAGS
 
-NATIVE_3465:
+CLEAR_DISPLAY_MODE:
         XOR     A
 
-NATIVE_3466:
+STORE_DISPLAY_MODE_FLAGS:
         LD      ($4F24),A
         LD      HL,$4F1E
         SET     4,(HL)
@@ -3637,15 +3641,15 @@ CALCULATE_BONUS_DISPLAY:
         LD      C,L
         RST     $30
 
-NATIVE_34C7:
+SELECT_BONUS_DISPLAY_TEXT:
         DI
         LD      A,($4F1E)
         BIT     2,A
         LD      HL,$2B1B
-        JR      Z,NATIVE_34D5
+        JR      Z,DRAW_BONUS_DISPLAY_TEXT
         LD      HL,$3557
 
-NATIVE_34D5:
+DRAW_BONUS_DISPLAY_TEXT:
         LD      DE,$0C20
         LD      C,$64
         RST     $38
@@ -3653,14 +3657,14 @@ NATIVE_34D5:
         LD      HL,$4F23
         LD      DE,$0C88
         LD      BC,$016C
-        JR      Z,NATIVE_34F2
+        JR      Z,DRAW_BONUS_NUMBER
         RST     $10
         CP      $0A
-        JR      C,NATIVE_34F2
+        JR      C,DRAW_BONUS_NUMBER
         LD      DE,$0C80
         LD      BC,$826C
 
-NATIVE_34F2:
+DRAW_BONUS_NUMBER:
         RST     $38
         DB      $36
         RST     $38
@@ -3722,17 +3726,17 @@ INITIALIZE_MOVING_RECORDS:
         LD      IX,$4DC0
         LD      B,$10
 
-NATIVE_3564:
+INITIALIZE_MOVING_RECORD_LOOP:
         PUSH    BC
-        CALL    NATIVE_3574
-        CALL    NATIVE_35ED
+        CALL    INITIALIZE_FREE_MOVING_RECORD
+        CALL    UPDATE_MOVING_RECORD
         POP     BC
         LD      DE,$0015
         ADD     IX,DE
-        DJNZ    NATIVE_3564
+        DJNZ    INITIALIZE_MOVING_RECORD_LOOP
         RET
 
-NATIVE_3574:
+INITIALIZE_FREE_MOVING_RECORD:
         BIT     7,(IX+$00)
         RET     NZ
         RST     $28
@@ -3740,10 +3744,10 @@ NATIVE_3574:
         LD      (IX+$04),A
         SUB     $50
         PUSH    AF
-        JR      NC,NATIVE_3586
+        JR      NC,RANDOMIZE_MOVING_RECORD_DELTA
         NEG
 
-NATIVE_3586:
+RANDOMIZE_MOVING_RECORD_DELTA:
         LD      E,A
         RST     $28
         AND     $3F
@@ -3751,19 +3755,19 @@ NATIVE_3586:
         LD      (IX+$08),A
         SUB     $28
         PUSH    AF
-        JR      NC,NATIVE_3596
+        JR      NC,COMPARE_MOVING_RECORD_DELTAS
         NEG
 
-NATIVE_3596:
+COMPARE_MOVING_RECORD_DELTAS:
         CP      E
-        JR      C,NATIVE_35A3
+        JR      C,SCALE_MOVING_RECORD_DELTA
         LD      D,E
         CALL    $35CA
         LD      D,A
         LD      HL,$0100
-        JR      NATIVE_35AD
+        JR      STORE_MOVING_RECORD_VELOCITY
 
-NATIVE_35A3:
+SCALE_MOVING_RECORD_DELTA:
         LD      D,A
         LD      A,E
         CALL    $35CA
@@ -3771,19 +3775,19 @@ NATIVE_35A3:
         LD      H,A
         LD      DE,$0100
 
-NATIVE_35AD:
+STORE_MOVING_RECORD_VELOCITY:
         POP     AF
-        CALL    C,NATIVE_3036
+        CALL    C,NEGATE_HL
         LD      (IX+$05),L
         LD      (IX+$06),H
         POP     AF
-        CALL    C,NATIVE_2578
+        CALL    C,NEGATE_DE
         LD      (IX+$01),E
         LD      (IX+$02),D
 
-NATIVE_35C1:
+ACTIVATE_MOVING_RECORD:
         RST     $08
-        JR      Z,NATIVE_35C1
+        JR      Z,ACTIVATE_MOVING_RECORD
         OR      $80
         LD      (IX+$00),A
         RET
@@ -3801,28 +3805,28 @@ SIGNED_SCALE_HELPER:
         LD      L,E
         LD      A,$10
 
-NATIVE_35D5:
+SCALE_SHIFT_ADD_LOOP:
         EX      DE,HL
         ADD     HL,HL
         EX      DE,HL
         ADC     HL,HL
         PUSH    HL
         ADD     HL,BC
-        JR      NC,NATIVE_35E0
+        JR      NC,ADVANCE_SCALE_LOOP
         EX      (SP),HL
         INC     DE
 
-NATIVE_35E0:
+ADVANCE_SCALE_LOOP:
         POP     HL
         DEC     A
-        JR      NZ,NATIVE_35D5
+        JR      NZ,SCALE_SHIFT_ADD_LOOP
         SRL     E
         SRL     E
         SRL     E
         SRL     E
         RET
 
-NATIVE_35ED:
+UPDATE_MOVING_RECORD:
         BIT     7,(IX+$00)
         RET     Z
         BIT     7,(IX+$0A)
@@ -3832,7 +3836,7 @@ NATIVE_35ED:
         LD      H,(IX+$02)
         BIT     7,H
         LD      DE,$0080
-        CALL    NZ,NATIVE_2578
+        CALL    NZ,NEGATE_DE
         ADD     HL,DE
         LD      (IX+$01),L
         LD      (IX+$02),H
@@ -3841,21 +3845,21 @@ NATIVE_35ED:
         ADD     HL,DE
         LD      A,H
         CP      $10
-        JR      C,NATIVE_367F
+        JR      C,DEACTIVATE_MOVING_RECORD
         CP      $90
-        JR      NC,NATIVE_367F
+        JR      NC,DEACTIVATE_MOVING_RECORD
         CP      (IX+$04)
-        JR      Z,NATIVE_3624
+        JR      Z,STORE_MOVING_RECORD_Y
         INC     C
 
-NATIVE_3624:
+STORE_MOVING_RECORD_Y:
         LD      (IX+$03),L
         LD      (IX+$04),H
         LD      L,(IX+$05)
         LD      H,(IX+$06)
         BIT     7,H
         LD      DE,$0040
-        CALL    NZ,NATIVE_2578
+        CALL    NZ,NEGATE_DE
         ADD     HL,DE
         LD      (IX+$05),L
         LD      (IX+$06),H
@@ -3864,14 +3868,14 @@ NATIVE_3624:
         ADD     HL,DE
         LD      A,H
         CP      $08
-        JR      C,NATIVE_367F
+        JR      C,DEACTIVATE_MOVING_RECORD
         CP      $48
-        JR      NC,NATIVE_367F
+        JR      NC,DEACTIVATE_MOVING_RECORD
         CP      (IX+$08)
-        JR      Z,NATIVE_3655
+        JR      Z,STORE_MOVING_RECORD_SECOND_Y
         INC     C
 
-NATIVE_3655:
+STORE_MOVING_RECORD_SECOND_Y:
         LD      (IX+$07),L
         LD      (IX+$08),H
         DEC     C
@@ -3892,7 +3896,7 @@ NATIVE_3655:
         LD      HL,$3686
         JP      $2781
 
-NATIVE_367F:
+DEACTIVATE_MOVING_RECORD:
         LD      (IX+$00),$00
         SET     7,(IX+$0A)
         RET
@@ -3913,11 +3917,11 @@ MOVING_RECORD_DESCRIPTOR_BYTES:
 DECREMENT_RECORD_COUNT:
         LD      A,(HL)
         AND     A
-        JP      Z,NATIVE_369E
+        JP      Z,ADVANCE_RECORD_POINTER
         DEC     (HL)
         RET
 
-NATIVE_369E:
+ADVANCE_RECORD_POINTER:
         INC     HL
 
 ;*******************************************************************************
@@ -3955,10 +3959,10 @@ COPY_PATTERN_ROWS:
         RET
         BIT     4,(HL)
         LD      DE,$0005
-        JR      Z,NATIVE_36CA
+        JR      Z,ADVANCE_COPY_DESCRIPTOR
         ADD     HL,DE
 
-NATIVE_36CA:
+ADVANCE_COPY_DESCRIPTOR:
         INC     HL
         LD      A,(HL)
         OUT     ($0C),A
@@ -3984,22 +3988,22 @@ NATIVE_36CA:
         EXX
         LD      B,A
 
-NATIVE_36E5:
+COPY_PATTERN_ROW_LOOP:
         EXX
         EX      AF,AF'
         LD      B,A
         EX      AF,AF'
 
-NATIVE_36E9:
+COPY_PATTERN_BYTE_LOOP:
         LD      A,(DE)
         INC     DE
         LD      (HL),A
         INC     HL
-        DJNZ    NATIVE_36E9
+        DJNZ    COPY_PATTERN_BYTE_LOOP
         LD      (HL),B
         ADD     HL,BC
         EXX
-        DJNZ    NATIVE_36E5
+        DJNZ    COPY_PATTERN_ROW_LOOP
         RET
 
 ;*******************************************************************************
@@ -4008,10 +4012,10 @@ NATIVE_36E9:
 
 UPDATE_RELATIVE_OBJECT:
         LD      IX,$4EF0
-        CALL    NATIVE_3700
+        CALL    CHECK_RELATIVE_OBJECT_ACTIVE
         LD      IX,$4F07
 
-NATIVE_3700:
+CHECK_RELATIVE_OBJECT_ACTIVE:
         LD      A,(IX+$00)
         LD      B,A
         AND     $C0
@@ -4029,100 +4033,100 @@ NATIVE_3700:
         LD      A,(IX+$02)
         SUB     (IY+$02)
         LD      E,$00
-        JR      NC,NATIVE_372B
+        JR      NC,CHECK_RELATIVE_X_DISTANCE
         ADD     A,C
-        JR      C,NATIVE_372B
+        JR      C,CHECK_RELATIVE_X_DISTANCE
         SET     0,E
         NEG
 
-NATIVE_372B:
+CHECK_RELATIVE_X_DISTANCE:
         LD      D,A
         CP      $22
-        JR      NC,NATIVE_3732
+        JR      NC,MEASURE_RELATIVE_Y_DISTANCE
         SET     2,E
 
-NATIVE_3732:
+MEASURE_RELATIVE_Y_DISTANCE:
         LD      A,(IX+$04)
         SUB     (IY+$04)
-        JR      NC,NATIVE_3741
+        JR      NC,CHECK_RELATIVE_Y_DISTANCE
         ADD     A,C
-        JR      C,NATIVE_3741
+        JR      C,CHECK_RELATIVE_Y_DISTANCE
         SET     1,E
         NEG
 
-NATIVE_3741:
+CHECK_RELATIVE_Y_DISTANCE:
         CP      $22
-        JR      NC,NATIVE_3747
+        JR      NC,PREPARE_RELATIVE_RENDER_FLAGS
         SET     3,E
 
-NATIVE_3747:
+PREPARE_RELATIVE_RENDER_FLAGS:
         LD      B,$80
         EX      AF,AF'
         LD      A,E
         AND     $0C
         CP      $0C
-        JR      NZ,NATIVE_3753
+        JR      NZ,SELECT_RELATIVE_RENDER_AXIS
         SET     5,B
 
-NATIVE_3753:
+SELECT_RELATIVE_RENDER_AXIS:
         EX      AF,AF'
         SRL     C
         CP      D
-        JR      C,NATIVE_378D
+        JR      C,ADJUST_RELATIVE_X
         SET     4,B
         LD      A,(IX+$04)
         BIT     1,E
-        JR      Z,NATIVE_3771
+        JR      Z,ADJUST_NEGATIVE_RELATIVE_Y
         ADD     A,C
         ADD     A,C
         ADD     A,$0A
         CP      $53
-        JR      C,NATIVE_376C
+        JR      C,CHECK_RELATIVE_DRAW_Y
         RES     5,B
 
-NATIVE_376C:
+CHECK_RELATIVE_DRAW_Y:
         CP      $4B
         RET     NC
-        JR      NATIVE_3783
+        JR      STORE_RELATIVE_Y
 
-NATIVE_3771:
+ADJUST_NEGATIVE_RELATIVE_Y:
         SUB     $12
         RET     C
         BIT     5,B
-        JR      Z,NATIVE_377B
+        JR      Z,CHECK_RELATIVE_Y_MINIMUM
         SUB     $08
         RET     C
 
-NATIVE_377B:
+CHECK_RELATIVE_Y_MINIMUM:
         CP      $08
-        JR      NC,NATIVE_3783
+        JR      NC,STORE_RELATIVE_Y
         RES     5,B
         ADD     A,$08
 
-NATIVE_3783:
+STORE_RELATIVE_Y:
         LD      D,A
         LD      A,(IX+$02)
         ADD     A,C
         BIT     3,E
         LD      E,A
-        JR      NATIVE_37AB
+        JR      STORE_RELATIVE_PATTERN_COORDINATES
 
-NATIVE_378D:
+ADJUST_RELATIVE_X:
         LD      A,(IX+$02)
         BIT     0,E
-        JR      Z,NATIVE_379A
+        JR      Z,ADJUST_NEGATIVE_RELATIVE_X
         ADD     A,C
         ADD     A,C
         ADD     A,$0A
-        JR      NATIVE_37A2
+        JR      CHECK_RELATIVE_DRAW_X
 
-NATIVE_379A:
+ADJUST_NEGATIVE_RELATIVE_X:
         SUB     $12
         BIT     5,B
-        JR      Z,NATIVE_37A2
+        JR      Z,CHECK_RELATIVE_DRAW_X
         SUB     $08
 
-NATIVE_37A2:
+CHECK_RELATIVE_DRAW_X:
         CP      $88
         RET     NC
         LD      E,A
@@ -4130,7 +4134,7 @@ NATIVE_37A2:
         ADD     A,C
         LD      D,A
 
-NATIVE_37AB:
+STORE_RELATIVE_PATTERN_COORDINATES:
         LD      (IX+$15),E
         LD      (IX+$16),D
         PUSH    IX
@@ -4152,10 +4156,10 @@ NATIVE_37AB:
 UPDATE_PATTERN_FLAGS:
         LD      A,(HL)
         AND     $07
-        JP      Z,NATIVE_37C8
+        JP      Z,CHECK_PATTERN_RENDER_FLAGS
         INC     (HL)
 
-NATIVE_37C8:
+CHECK_PATTERN_RENDER_FLAGS:
         BIT     3,(HL)
         RES     3,(HL)
         JR      NZ,SELECT_PATTERN_RENDER_MODE
@@ -4180,36 +4184,36 @@ NATIVE_37C8:
 
 SELECT_PATTERN_RENDER_MODE:
         BIT     4,(HL)
-        JR      Z,NATIVE_37FC
+        JR      Z,SELECT_RENDER_MODE_DATA
         LD      DE,$3825
         BIT     5,(HL)
         LD      A,$08
-        JR      Z,NATIVE_37F2
+        JR      Z,SET_ALTERNATE_ROW_COUNT
         LD      A,$10
 
-NATIVE_37F2:
+SET_ALTERNATE_ROW_COUNT:
         EXX
         LD      B,A
         EXX
         LD      C,$27
         LD      A,$01
-        JP      NATIVE_380F
+        JP      LOAD_RENDER_DESCRIPTOR
 
-NATIVE_37FC:
+SELECT_RENDER_MODE_DATA:
         LD      DE,$381D
         BIT     5,(HL)
         LD      C,$26
         LD      A,$02
-        JR      Z,NATIVE_380B
+        JR      Z,SET_TWO_ROW_COUNT
         LD      C,$24
         LD      A,$04
 
-NATIVE_380B:
+SET_TWO_ROW_COUNT:
         EXX
         LD      B,$02
         EXX
 
-NATIVE_380F:
+LOAD_RENDER_DESCRIPTOR:
         EX      AF,AF'
         INC     HL
         LD      A,(HL)
@@ -4229,7 +4233,8 @@ NATIVE_380F:
 RENDER_MODE_DATA:
         DB      $A0,$A2,$0A,$08,$0A,$08,$A0,$A2,$20,$20,$80,$80,$20,$20,$80,$20
         DB      $20,$20,$80,$80,$20,$20,$80,$20
-        DB      $51,$53 ; $3835
+UNIDENTIFIED_RENDER_TRAILER:
+        DB      $51,$53          ; Original bytes at $3835-$3836; use not established
 
 SOUND_REGISTERS_3837:
         DB      $40,$88,$28,$88,$60,$50,$40,$20 ; sound register image

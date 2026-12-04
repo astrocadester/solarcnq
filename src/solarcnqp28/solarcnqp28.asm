@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3702
 ; Original   : solarcnqp28.bin — SHA-1 90900ec2c1fb9d476db22fd479400a6315230f9f
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0023
+; Revision   : v20261204-0024
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -13,6 +13,8 @@
         INCLUDE "HVGLIB.H"
 
 ; Original sound RAM addresses; no storage allocated.
+RAM_SOUND_EVENTS_MIDDLE            EQU $4F41
+RAM_SOUND_EVENTS_LOW               EQU $4F40
 RAM_SOUND_EVENTS_HIGH             EQU $4F42
 RAM_SOUND_STREAM                  EQU $4F44
 RAM_SOUND_SAVED_STREAM            EQU $4F46
@@ -583,7 +585,7 @@ NATIVE_23E9:
         LD      A,D
         RST     $38
         DB      INDEXB+1
-        DW      $2441
+        DW      TRACKER_DIRECTION_INDEX
         SET     4,D
 
 NATIVE_2415:
@@ -620,7 +622,8 @@ NATIVE_243B:
         SUB     $32
         JR      NC,NATIVE_243B
         RET
-        DB      $58,$54,$50,$4C ; $2441
+TRACKER_DIRECTION_INDEX:
+        DB      $58,$54,$50,$4C
 
 ;*******************************************************************************
 ; Update tracked object coordinates and state.
@@ -791,7 +794,8 @@ NATIVE_2550:
         LD      C,(IX+$03)
         LD      B,(IX+$05)
         RET     
-        DB      $06,$00 ; $255D
+EVENT_CLEAR_B:
+        LD      B,$00
 
 NATIVE_255F:
         LD      A,($4F0D)
@@ -913,7 +917,7 @@ GAME_DOIT_TABLE:
         DB      $06
         DW      $2289
         DB      $42
-        DW      $255D
+        DW      EVENT_CLEAR_B
         DB      $43
         DW      $2AC1
         DB      $0E
@@ -1126,7 +1130,8 @@ NATIVE_26EC:
         INC     HL
         DJNZ    NATIVE_26EC
         RET     
-        DB      $A0,$A5,$AF ; $26F6
+UNIDENTIFIED_DISPLAY_VALUES:
+        DB      $A0,$A5,$AF      ; Original bytes at $26F6-$26F8; use not established
 
 NATIVE_26F9:
         SET     2,B
@@ -1362,21 +1367,86 @@ NATIVE_2877:
 ; Two native pattern-copy descriptor records.
 ;*******************************************************************************
 PLAYER_DISPLAY_COPY_RECORDS:
-        DB      $20,$DE,$06,$85,$28,$20,$DE,$06
-        DB      $8D,$28
+        DB      $20              ; Magic control
+        DW      $06DE,PATTERN_2885
+PLAYER_DISPLAY_COPY_RECORD_2:
+        DB      $20              ; Magic control
+        DW      $06DE,PATTERN_288D
 
 ;*******************************************************************************
 ; Two one-byte-wide, six-row pattern records.
 ;*******************************************************************************
 PLAYER_DISPLAY_PATTERN_DATA:
-        DB      $01,$06,$3F,$3F,$FF,$FF,$3F,$3F
-        DB      $01,$06,$22,$22,$88,$88,$22,$11
-        DB      $19,$7D,$21,$05,$E7,$28,$17,$B8,$00,$C8,$05,$F2,$28,$35,$23,$00 ; $2895
-        DB      $4C,$4D,$29,$05,$16,$29,$35,$0A,$36,$54,$40,$29,$05,$60,$2E,$7B ; $28A5
-        DB      $01,$42,$4F,$05,$23,$29,$05,$E7,$28,$35,$1E,$0C,$D4,$4A,$29,$05 ; $28B5
-        DB      $60,$2E,$7B,$01,$41,$4F,$05,$27,$29,$05,$E7,$28,$7B,$80,$DE,$4F ; $28C5
-        DB      $37,$40,$00,$04,$01,$25,$4F,$05,$6C,$2B,$7B,$08,$12,$4F,$05,$AF ; $28D5
-        DB      $2B,$08,$F3 ; $28E5
+PATTERN_2885:
+        DB      $01,$06 ; Width, height
+        DB      $3F     ; . 3 3 3
+        DB      $3F     ; . 3 3 3
+        DB      $FF     ; 3 3 3 3
+        DB      $FF     ; 3 3 3 3
+        DB      $3F     ; . 3 3 3
+        DB      $3F     ; . 3 3 3
+PATTERN_288D:
+        DB      $01,$06 ; Width, height
+        DB      $22     ; . 2 . 2
+        DB      $22     ; . 2 . 2
+        DB      $88     ; 2 . 2 .
+        DB      $88     ; 2 . 2 .
+        DB      $22     ; . 2 . 2
+        DB      $11     ; . 1 . 1
+
+PLAYER_DISPLAY_MACRO:
+        DB      COLSET+1
+        DW      $217D
+        DB      RCALL+1
+        DW      $28E7
+        DB      SETOUT+1
+        DB      $B8,$00,$C8
+        DB      RCALL+1
+        DW      $28F2
+        DB      STRDIS+1
+        DB      $23,$00,$4C
+        DW      $294D
+        DB      RCALL+1
+        DW      $2916
+        DB      STRDIS+1
+        DB      $0A,$36,$54
+        DW      $2940
+        DB      RCALL+1
+        DW      $2E60
+        DB      SETB+1
+        DB      $01
+        DW      $4F42
+        DB      RCALL+1
+        DW      $2923
+        DB      RCALL+1
+        DW      $28E7
+        DB      STRDIS+1
+        DB      $1E,$0C,$D4
+        DW      $294A
+        DB      RCALL+1
+        DW      $2E60
+        DB      SETB+1
+        DB      $01
+        DW      $4F41
+        DB      RCALL+1
+        DW      $2927
+        DB      RCALL+1
+        DW      $28E7
+        DB      SETB+1
+        DB      $80
+        DW      $4FDE
+        DB      DISNUM+1
+        DB      $40,$00,$04,$01
+        DW      $4F25
+        DB      RCALL+1
+        DW      $2B6C
+        DB      SETB+1
+        DB      $08
+        DW      $4F12
+        DB      RCALL+1
+        DW      $2BAF
+        DB      MRET
+        DI
 
 ;*******************************************************************************
 ; Clear display and update player status.
@@ -2308,20 +2378,57 @@ NATIVE_2EB2:
         LD      D,$00
         ADD     HL,DE
         RET
-        DB      $3A,$25,$4F,$FF,$5D,$1F,$4F,$FF,$77,$00,$E6,$07,$32,$11,$4F,$47 ; $2EBA
-        DB      $04,$AF,$37,$17,$10,$FD,$32,$10,$4F,$A6,$20,$EB,$3A,$11,$4F,$FF ; $2ECA
-        DB      $5D,$06,$2F,$D3,$01,$CD,$1E,$2F,$CD,$6F,$28,$CD,$74,$28,$3A,$11 ; $2EDA
-        DB      $4F,$FF,$5D,$0E,$2F,$32,$E7,$4E,$3A,$11,$4F,$FF,$5D,$16,$2F,$32 ; $2EEA
-        DB      $F9,$4E,$AF,$32,$0D,$4F,$CD,$5D,$25,$C3,$82 ; $2EFA
+
+UPDATE_RANDOMIZED_PLAYER_STATE:
+        LD      A,($4F25)
+        RST     $38
+        DB      INDEXB+1
+        DW      $4F1F
+        RST     $38
+        DB      RANGED+1,$00
+        AND     $07
+        LD      ($4F11),A
+        LD      B,A
+        INC     B
+        XOR     A
+        SCF
+
+BUILD_RANDOM_STATE_MASK:
+        RLA
+        DJNZ    BUILD_RANDOM_STATE_MASK
+        LD      ($4F10),A
+        AND     (HL)
+        JR      NZ,$2EC1
+        LD      A,($4F11)
+        RST     $38
+        DB      INDEXB+1
+        DW      $2F06
+        OUT     ($01),A
+        CALL    $2F1E
+        CALL    $286F
+        CALL    $2874
+        LD      A,($4F11)
+        RST     $38
+        DB      INDEXB+1
+        DW      $2F0E
+        LD      ($4EE7),A
+        LD      A,($4F11)
+        RST     $38
+        DB      INDEXB+1
+        DW      $2F16
+        LD      ($4EF9),A
+        XOR     A
+        LD      ($4F0D),A
+        CALL    $255D
+        JP      $2B82
 
 ;*******************************************************************************
 ; Indexed state values.
 ;*******************************************************************************
 PLAYER_STATE_LOOKUP:
-        DB      $2B,$07,$17,$27,$37,$C7,$D7,$E7
-        DB      $F7,$02,$02,$03,$03,$04,$04,$05
-        DB      $05,$02,$02,$02,$03,$03,$03,$04
-        DB      $04
+        DB      $07,$17,$27,$37,$C7,$D7,$E7,$F7
+        DB      $02,$02,$03,$03,$04,$04,$05,$05
+        DB      $02,$02,$02,$03,$03,$03,$04,$04
 
 NATIVE_2F1E:
         DI
@@ -2816,7 +2923,7 @@ NATIVE_328A:
         CP      E
         JR      C,NATIVE_3297
         LD      D,E
-        CALL    $32BE
+        CALL    SIGNED_SCALE_HELPER
         LD      D,A
         LD      HL,$0100
         JR      NATIVE_32A1
@@ -2824,7 +2931,7 @@ NATIVE_328A:
 NATIVE_3297:
         LD      D,A
         LD      A,E
-        CALL    $32BE
+        CALL    SIGNED_SCALE_HELPER
         LD      L,E
         LD      H,A
         LD      DE,$0100
@@ -2845,14 +2952,13 @@ NATIVE_32B5:
         OR      $80
         LD      (IX+$00),A
         RET     
-        DB      $ED ; $32BE
 
 ;*******************************************************************************
 ; Shift/add arithmetic using the original register and stack sequence.
 ;*******************************************************************************
 
 SIGNED_SCALE_HELPER:
-        LD      B,H
+        NEG
         LD      C,A
         LD      B,$FF
         LD      E,$00

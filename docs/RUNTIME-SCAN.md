@@ -385,3 +385,14 @@ User verified all four builds at 0022 (8ad2b24). This pass recovers additional n
 | solarcnq | 13 | 2 |
 
 Native verification pending.
+
+## Final address-only inventory and semantic naming — v20261204-0024
+
+The 0023 baseline was delivered but the user did not explicitly report its native build result. This pass resolves remaining address-only byte records, including Prototype 28's macro stream and randomized player state, and corrects the split NEG boundary. Late ROMs now use functional names for many native entry points, and all sources use established sound RAM equates. The late descriptor is a five-byte native copy record (Magic control, destination word, source pattern word). The late $3835-$3836 pair and Prototype 28 $26F6-$26F8 triple remain explicitly unidentified; they are not claimed as understood. Address-only raw inventory is zero; semantic qualification is not complete. Native builds have not been executed in this environment.
+
+| ROM | Corrections | Native labels renamed | Sound RAM references | Raw rows |
+|---|---:|---:|---:|---:|
+| solarcnqp | 1 | 0 | 0 | 0 |
+| solarcnqp28 | 9 | 0 | 0 | 0 |
+| solarcnqp39 | 4 | 230 | 0 | 0 |
+| solarcnq | 4 | 230 | 0 | 0 |

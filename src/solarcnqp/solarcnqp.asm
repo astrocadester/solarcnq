@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3472
 ; Original   : solarcnqp.bin — SHA-1 99139da1e5b8a52251033de6902b537d3f9ab6bc
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0023
+; Revision   : v20261204-0024
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -13,6 +13,8 @@
         INCLUDE "HVGLIB.H"
 
 ; Original sound RAM addresses; no storage allocated.
+RAM_SOUND_EVENTS_MIDDLE            EQU $4F41
+RAM_SOUND_EVENTS_LOW               EQU $4F40
 RAM_SOUND_EVENTS_HIGH             EQU $4F42
 RAM_SOUND_STREAM                  EQU $4F44
 RAM_SOUND_SAVED_STREAM            EQU $4F46
@@ -303,7 +305,7 @@ NATIVE_217E:
         AND     $03
         RST     $38
         DB      INDEXB+1
-        DW      $22BC
+        DW      TRACKER_DIRECTION_INDEX
         POP     HL
         ADD     HL,DE
         CP      H
@@ -461,7 +463,7 @@ NATIVE_227A:
         LD      A,D
         RST     $38
         DB      INDEXB+1
-        DW      $22BC
+        DW      TRACKER_DIRECTION_INDEX
         SET     4,D
 
 NATIVE_2290:
@@ -498,7 +500,8 @@ NATIVE_22B6:
         SUB     $32
         JR      NC,NATIVE_22B6
         RET
-        DB      $58,$54,$50,$4C ; $22BC
+TRACKER_DIRECTION_INDEX:
+        DB      $58,$54,$50,$4C
 
 NATIVE_22C0:
         LD      IX,$4EEA
