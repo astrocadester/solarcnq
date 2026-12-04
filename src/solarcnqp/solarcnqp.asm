@@ -1,11 +1,48 @@
-; solarcnqp.asm - v20261204-0003
-; Solar Conqueror - Bally Astrocade Z80 cartridge.
-; Original ROM SHA-1: 99139da1e5b8a52251033de6902b537d3f9ab6bc
-; Initial source: cartridge vectors and confirmed sound dispatch.
-; Unclassified regions remain explicit bytes pending RE.
-; zmac v1.3; no changes to original cartridge bytes intended.
+;*******************************************************************************
+; SOLAR CONQUEROR — BALLY ASTROCADE PROTOTYPE  CARTRIDGE
+;*******************************************************************************
+; Hardware   : Bally Astrocade, Z80, 8 KB cartridge at $2000–$3FFF
+; Interpreter: Indexed sound commands; dispatcher $3472
+; Original   : solarcnqp.bin — SHA-1 99139da1e5b8a52251033de6902b537d3f9ab6bc
+; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
+; Revision   : v20261204-0004
+;
+; Native Z80 instructions, named routines, sound command records and ROM data.
+; Unclassified byte records retain original addresses for further RE.
+;*******************************************************************************
+        INCLUDE "HVGLIB.H"
+
+; Original sound RAM addresses; no storage allocated.
+RAM_SOUND_EVENTS_HIGH             EQU $4F42
+RAM_SOUND_STREAM                  EQU $4F44
+RAM_SOUND_SAVED_STREAM            EQU $4F46
+RAM_SOUND_PRIORITY                EQU $4F48
+RAM_SOUND_AUX_COUNTDOWN           EQU $4F49
+RAM_SOUND_COUNTDOWN               EQU $4F4A
+RAM_SOUND_MODULATOR_1             EQU $4F4B
+RAM_SOUND_MODULATOR_2             EQU $4F53
+
+; Sound command vocabulary for this cartridge revision.
+SND_PORT_10                       EQU $00
+SND_PORT_11                       EQU $01
+SND_PORT_12                       EQU $02
+SND_PORT_13                       EQU $03
+SND_PORT_14                       EQU $04
+SND_PORT_15                       EQU $05
+SND_PORT_16                       EQU $06
+SND_PORT_17                       EQU $07
+SND_MODULATOR_1                   EQU $08
+SND_MODULATOR_2                   EQU $09
+SND_AUX_COUNTDOWN                 EQU $0A
+SND_YIELD                         EQU $0B
+SND_END                           EQU $0C
+SND_JUMP                          EQU $0D
 
         ORG $2000
+
+; ===========================================================================
+; Cartridge startup metadata and restart vectors
+; ===========================================================================
 
 CART_HEADER:
         DB $55,$18,$02,$8B,$20,$1C,$20
@@ -300,57 +337,351 @@ UNCLASSIFIED_2019:
         DB $FA,$FA,$90,$6B,$FA,$FE,$90,$6B,$EA,$BE,$90,$6B,$EA,$BE,$90,$6B ; $3119
         DB $EA,$BE,$90,$6B,$FA,$FE,$90,$6A,$FA,$FA,$90,$6A,$BF,$EA,$90,$5A ; $3129
         DB $BF,$EA,$50,$16,$AA,$A9,$40,$05,$AA,$A5,$00,$01,$AA,$A4,$00,$01 ; $3139
-        DB $55,$54,$00,$02,$E1,$31,$01,$F6,$31,$03,$0B,$32,$02,$35,$32,$02 ; $3149
-        DB $AF,$32,$02,$98,$32,$02,$94,$31,$02,$94,$31,$02,$A5,$31,$02,$20 ; $3159
-        DB $32,$02,$AF,$32,$02,$C9,$32,$02,$AF,$32,$02,$94,$31,$02,$94,$31 ; $3169
-        DB $02,$94,$31,$02,$B7,$31,$03,$7E,$32,$02,$6B,$32,$02,$AF,$32,$02 ; $3179
-        DB $4E,$32,$02,$94,$31,$02,$94,$31,$02,$94,$31,$00,$20,$01,$37,$02 ; $3189
-        DB $4F,$03,$2C,$04,$00,$05,$0F,$06,$FF,$0B,$1E,$0C,$0C,$00,$30,$01 ; $3199
-        DB $37,$02,$4F,$03,$2C,$04,$81,$05,$0E,$06,$FC,$0B,$68,$0C,$0C,$00 ; $31A9
-        DB $30,$06,$FE,$05,$0F,$04,$81,$03,$3E,$02,$A8,$01,$6A,$0B,$42,$03 ; $31B9
-        DB $37,$02,$85,$01,$5E,$0B,$16,$03,$34,$02,$7E,$01,$54,$0B,$34,$03 ; $31C9
-        DB $3E,$02,$A8,$01,$6A,$0B,$34,$0C,$00,$80,$01,$20,$02,$40,$03,$30 ; $31D9
-        DB $05,$07,$06,$77,$08,$90,$02,$40,$C0,$00,$10,$0B,$01,$00,$40,$01 ; $31E9
-        DB $40,$02,$50,$03,$60,$05,$04,$06,$44,$0B,$10,$00,$60,$0B,$10,$0D ; $31F9
-        DB $F6,$31,$00,$14,$01,$14,$02,$1E,$03,$28,$05,$0A,$06,$AA,$08,$9C ; $3209
-        DB $01,$20,$60,$01,$10,$0B,$01,$00,$1E,$01,$20,$02,$28,$03,$30,$05 ; $3219
-        DB $07,$06,$77,$0A,$10,$0B,$10,$00,$20,$0B,$10,$0C,$00,$50,$01,$30 ; $3229
-        DB $02,$38,$03,$40,$05,$07,$06,$77,$0A,$10,$0B,$10,$00,$54,$0B,$10 ; $3239
-        DB $00,$50,$0B,$10,$0C,$00,$20,$01,$20,$02,$28,$03,$30,$05,$07,$06 ; $3249
-        DB $77,$0A,$10,$0B,$10,$05,$00,$06,$00,$0B,$04,$05,$07,$06,$77,$0B ; $3259
-        DB $10,$0C,$00,$50,$01,$20,$02,$30,$03,$40,$05,$37,$06,$77,$07,$07 ; $3269
-        DB $0A,$10,$0B,$20,$0C,$00,$40,$01,$20,$02,$25,$03,$2A,$05,$18,$06 ; $3279
-        DB $88,$07,$44,$08,$81,$01,$04,$44,$01,$17,$0A,$08,$0B,$1E,$0C,$00 ; $3289
-        DB $20,$01,$5E,$02,$4A,$03,$3E,$04,$81,$05,$06,$06,$66,$08,$84,$0F ; $3299
-        DB $81,$8D,$01,$14,$0B,$02,$00,$40,$01,$20,$02,$27,$03,$35,$05,$18 ; $32A9
-        DB $06,$88,$07,$20,$08,$81,$01,$20,$40,$01,$10,$0A,$10,$0B,$1E,$0C ; $32B9
-        DB $00,$03,$01,$70,$02,$40,$03,$90,$05,$3E,$06,$EE,$07,$08,$08,$83 ; $32C9
-        DB $14,$08,$48,$10,$17,$0A,$10,$0B,$40,$0C,$24,$E1,$08,$2D,$A8,$CB ; $32D9
-        DB $EE,$CB,$FE,$E1,$C9,$E1,$CB,$08,$2D,$B0,$F6,$C9,$00,$FE,$02,$FE ; $32E9
-        DB $02,$00,$08,$2D,$B8,$02,$02,$00,$02,$FE,$02,$FE,$00,$08,$2D,$C0 ; $32F9
-        DB $FE,$FE,$CB,$7E,$C8,$CB,$BE,$E5,$08,$2D,$C8,$CB,$76,$CB,$B6,$C4 ; $3309
-        DB $EA,$2D,$E1,$08,$2D,$D0,$CB,$6E,$C8,$7E,$EE,$70,$77,$E5,$08,$2D ; $3319
-        DB $D8,$DB,$08,$CD,$EA,$2D,$E1,$DB,$08,$08,$2D,$E0,$A7,$C8,$E5,$DD ; $3329
-        DB $E1,$DD,$CB,$FD,$08,$2D,$E8,$EE,$C9,$CB,$66,$11,$03,$00,$28,$08 ; $3339
-        DB $2D,$F0,$01,$19,$23,$7E,$D3,$0C,$23,$5E,$06,$2D,$F8,$23,$56,$EB ; $3349
-        DB $36,$80,$C9,$08,$2D,$FE,$FD,$21,$77,$4E,$06,$08,$C5,$CD,$08,$2E ; $3359
-        DB $06,$11,$2E,$C1,$11,$0A,$00,$FD,$19,$08,$2E,$0E,$10,$F4,$C9,$FD ; $3369
-        DB $46,$00,$CB,$78,$08,$2E,$16,$C8,$FD,$CB,$03,$7E,$C0,$CB,$70,$08 ; $3379
-        DB $2E,$1E,$20,$28,$CB,$68,$C8,$FD,$7E,$01,$08,$2E,$26,$FE,$98,$38 ; $3389
-        DB $27,$21,$12,$4F,$CB,$08,$2E,$2E,$6E,$20,$17,$FD,$7E,$02,$D6,$2F ; $3399
-        DB $08,$2E,$36,$FE,$02,$30,$0E,$CB,$EE,$21,$41,$08,$2E,$3E,$4F,$CB ; $33A9
-        DB $DE,$21,$D3,$2C,$F3,$CD,$08,$2E,$46,$D9,$2E,$FD,$36,$00,$00,$FD ; $33B9
-        DB $CB,$08,$2E,$4E,$03,$FE,$C9,$CD,$FD,$21,$CD,$6E,$08,$2E,$56,$2E ; $33C9
-        DB $CD,$C5,$23,$CD,$6E,$2E,$CD,$08,$2E,$5E,$80,$26,$CD,$6E,$2E,$CD ; $33D9
-        DB $24,$29,$08,$2E,$66,$CD,$6E,$2E,$FD,$CB,$00,$AE,$C9,$08,$2E,$6E ; $33E9
-        DB $DD,$CB,$00,$7E,$C8,$18,$19,$C3,$DA,$34,$C3,$09,$34,$C3,$37,$35 ; $33F9
-        DB $21,$42,$4F,$11,$7C,$31,$E5,$CD,$2C,$34,$E1,$2B,$11,$64,$31,$E5 ; $3409
-        DB $CD,$2C,$34,$E1,$2B,$11,$4C,$31,$CD,$2C,$34,$3A,$4A,$4F,$A7,$C0 ; $3419
-        DB $C3,$66,$34,$7E,$36,$00,$CB,$3F,$38,$06,$13,$13,$13,$20,$F7,$C9 ; $3429
-        DB $21,$48,$4F,$E5,$7E,$3D,$20,$06,$2A,$44,$4F,$22,$46,$4F,$1A,$23 ; $3439
-        DB $E1,$BE,$D8,$20,$06,$3A,$49,$4F,$A7,$C0,$7E,$EB,$23,$4E,$23,$46 ; $3449
-        DB $ED,$43,$44,$4F,$12,$AF,$32,$4A,$4F,$32,$49,$4F,$C9,$3A,$48,$4F ; $3459
-        DB $A7,$C8,$CD,$85,$34,$2A,$44,$4F,$EB ; $3469
+        DB $55,$54,$00 ; $3149
+; Bank 1
+SOUND_EVENT_00:
+        DB $02
+        DW SOUND_STREAM_31E1
+SOUND_EVENT_01:
+        DB $01
+        DW SOUND_STREAM_31F6
+SOUND_EVENT_02:
+        DB $03
+        DW SOUND_STREAM_320B
+SOUND_EVENT_03:
+        DB $02
+        DW SOUND_STREAM_3235
+SOUND_EVENT_04:
+        DB $02
+        DW SOUND_STREAM_32AF
+SOUND_EVENT_05:
+        DB $02
+        DW SOUND_STREAM_3298
+SOUND_EVENT_06:
+        DB $02
+        DW SOUND_STREAM_3194
+SOUND_EVENT_07:
+        DB $02
+        DW SOUND_STREAM_3194
+; Bank 2
+SOUND_EVENT_08:
+        DB $02
+        DW SOUND_STREAM_31A5
+SOUND_EVENT_09:
+        DB $02
+        DW SOUND_STREAM_3220
+SOUND_EVENT_10:
+        DB $02
+        DW SOUND_STREAM_32AF
+SOUND_EVENT_11:
+        DB $02
+        DW SOUND_STREAM_32C9
+SOUND_EVENT_12:
+        DB $02
+        DW SOUND_STREAM_32AF
+SOUND_EVENT_13:
+        DB $02
+        DW SOUND_STREAM_3194
+SOUND_EVENT_14:
+        DB $02
+        DW SOUND_STREAM_3194
+SOUND_EVENT_15:
+        DB $02
+        DW SOUND_STREAM_3194
+; Bank 3
+SOUND_EVENT_16:
+        DB $02
+        DW SOUND_STREAM_31B7
+SOUND_EVENT_17:
+        DB $03
+        DW SOUND_STREAM_327E
+SOUND_EVENT_18:
+        DB $02
+        DW SOUND_STREAM_326B
+SOUND_EVENT_19:
+        DB $02
+        DW SOUND_STREAM_32AF
+SOUND_EVENT_20:
+        DB $02
+        DW SOUND_STREAM_324E
+SOUND_EVENT_21:
+        DB $02
+        DW SOUND_STREAM_3194
+SOUND_EVENT_22:
+        DB $02
+        DW SOUND_STREAM_3194
+SOUND_EVENT_23:
+        DB $02
+        DW SOUND_STREAM_3194
+
+SOUND_STREAM_3194:
+        DB SND_PORT_10,$20
+        DB SND_PORT_11,$37
+        DB SND_PORT_12,$4F
+        DB SND_PORT_13,$2C
+        DB SND_PORT_14,$00
+        DB SND_PORT_15,$0F
+        DB SND_PORT_16,$FF
+        DB SND_YIELD,$1E
+        DB SND_END
+
+SOUND_STREAM_31A5:
+        DB $0C,$00,$30,$01,$37,$02,$4F,$03,$2C,$04,$81,$05,$0E,$06,$FC,$0B ; $31A5
+        DB $68,$0C ; $31B5
+
+SOUND_STREAM_31B7:
+        DB $0C,$00,$30,$06,$FE,$05,$0F,$04,$81,$03,$3E,$02,$A8,$01,$6A,$0B ; $31B7
+        DB $42,$03,$37,$02,$85,$01,$5E,$0B,$16,$03,$34,$02,$7E,$01,$54,$0B ; $31C7
+        DB $34,$03,$3E,$02,$A8,$01,$6A,$0B,$34,$0C ; $31D7
+
+SOUND_STREAM_31E1:
+        DB SND_PORT_10,$80
+        DB SND_PORT_11,$20
+        DB SND_PORT_12,$40
+        DB SND_PORT_13,$30
+        DB SND_PORT_15,$07
+        DB SND_PORT_16,$77
+        DB SND_MODULATOR_1,$90,$02,$40,$C0,$00,$10
+        DB SND_YIELD,$01
+
+SOUND_STREAM_31F6:
+        DB SND_PORT_10,$40
+        DB SND_PORT_11,$40
+        DB SND_PORT_12,$50
+        DB SND_PORT_13,$60
+        DB SND_PORT_15,$04
+        DB SND_PORT_16,$44
+        DB SND_YIELD,$10
+        DB SND_PORT_10,$60
+        DB SND_YIELD,$10
+        DB SND_JUMP
+        DW SOUND_STREAM_31F6
+
+SOUND_STREAM_320B:
+        DB SND_PORT_10,$14
+        DB SND_PORT_11,$14
+        DB SND_PORT_12,$1E
+        DB SND_PORT_13,$28
+        DB SND_PORT_15,$0A
+        DB SND_PORT_16,$AA
+        DB SND_MODULATOR_1,$9C,$01,$20,$60,$01,$10
+        DB SND_YIELD,$01
+
+SOUND_STREAM_3220:
+        DB SND_PORT_10,$1E
+        DB SND_PORT_11,$20
+        DB SND_PORT_12,$28
+        DB SND_PORT_13,$30
+        DB SND_PORT_15,$07
+        DB SND_PORT_16,$77
+        DB SND_AUX_COUNTDOWN,$10
+        DB SND_YIELD,$10
+        DB SND_PORT_10,$20
+        DB SND_YIELD,$10
+        DB SND_END
+
+SOUND_STREAM_3235:
+        DB SND_PORT_10,$50
+        DB SND_PORT_11,$30
+        DB SND_PORT_12,$38
+        DB SND_PORT_13,$40
+        DB SND_PORT_15,$07
+        DB SND_PORT_16,$77
+        DB SND_AUX_COUNTDOWN,$10
+        DB SND_YIELD,$10
+        DB SND_PORT_10,$54
+        DB SND_YIELD,$10
+        DB SND_PORT_10,$50
+        DB SND_YIELD,$10
+        DB SND_END
+
+SOUND_STREAM_324E:
+        DB SND_PORT_10,$20
+        DB SND_PORT_11,$20
+        DB SND_PORT_12,$28
+        DB SND_PORT_13,$30
+        DB SND_PORT_15,$07
+        DB SND_PORT_16,$77
+        DB SND_AUX_COUNTDOWN,$10
+        DB SND_YIELD,$10
+        DB SND_PORT_15,$00
+        DB SND_PORT_16,$00
+        DB SND_YIELD,$04
+        DB SND_PORT_15,$07
+        DB SND_PORT_16,$77
+        DB SND_YIELD,$10
+        DB SND_END
+
+SOUND_STREAM_326B:
+        DB SND_PORT_10,$50
+        DB SND_PORT_11,$20
+        DB SND_PORT_12,$30
+        DB SND_PORT_13,$40
+        DB SND_PORT_15,$37
+        DB SND_PORT_16,$77
+        DB SND_PORT_17,$07
+        DB SND_AUX_COUNTDOWN,$10
+        DB SND_YIELD,$20
+        DB SND_END
+
+SOUND_STREAM_327E:
+        DB SND_PORT_10,$40
+        DB SND_PORT_11,$20
+        DB SND_PORT_12,$25
+        DB SND_PORT_13,$2A
+        DB SND_PORT_15,$18
+        DB SND_PORT_16,$88
+        DB SND_PORT_17,$44
+        DB SND_MODULATOR_1,$81,$01,$04,$44,$01,$17
+        DB SND_AUX_COUNTDOWN,$08
+        DB SND_YIELD,$1E
+        DB SND_END
+
+SOUND_STREAM_3298:
+        DB SND_PORT_10,$20
+        DB SND_PORT_11,$5E
+        DB SND_PORT_12,$4A
+        DB SND_PORT_13,$3E
+        DB SND_PORT_14,$81
+        DB SND_PORT_15,$06
+        DB SND_PORT_16,$66
+        DB SND_MODULATOR_1,$84,$0F,$81,$8D,$01,$14
+        DB SND_YIELD,$02
+
+SOUND_STREAM_32AF:
+        DB SND_PORT_10,$40
+        DB SND_PORT_11,$20
+        DB SND_PORT_12,$27
+        DB SND_PORT_13,$35
+        DB SND_PORT_15,$18
+        DB SND_PORT_16,$88
+        DB SND_PORT_17,$20
+        DB SND_MODULATOR_1,$81,$01,$20,$40,$01,$10
+        DB SND_AUX_COUNTDOWN,$10
+        DB SND_YIELD,$1E
+        DB SND_END
+
+SOUND_STREAM_32C9:
+        DB SND_PORT_10,$03
+        DB SND_PORT_11,$70
+        DB SND_PORT_12,$40
+        DB SND_PORT_13,$90
+        DB SND_PORT_15,$3E
+        DB SND_PORT_16,$EE
+        DB SND_PORT_17,$08
+        DB SND_MODULATOR_1,$83,$14,$08,$48,$10,$17
+        DB SND_AUX_COUNTDOWN,$10
+        DB SND_YIELD,$40
+        DB SND_END
+        DB $24,$E1,$08,$2D,$A8,$CB,$EE,$CB,$FE,$E1,$C9,$E1,$CB,$08,$2D,$B0 ; $32E3
+        DB $F6,$C9,$00,$FE,$02,$FE,$02,$00,$08,$2D,$B8,$02,$02,$00,$02,$FE ; $32F3
+        DB $02,$FE,$00,$08,$2D,$C0,$FE,$FE,$CB,$7E,$C8,$CB,$BE,$E5,$08,$2D ; $3303
+        DB $C8,$CB,$76,$CB,$B6,$C4,$EA,$2D,$E1,$08,$2D,$D0,$CB,$6E,$C8,$7E ; $3313
+        DB $EE,$70,$77,$E5,$08,$2D,$D8,$DB,$08,$CD,$EA,$2D,$E1,$DB,$08,$08 ; $3323
+        DB $2D,$E0,$A7,$C8,$E5,$DD,$E1,$DD,$CB,$FD,$08,$2D,$E8,$EE,$C9,$CB ; $3333
+        DB $66,$11,$03,$00,$28,$08,$2D,$F0,$01,$19,$23,$7E,$D3,$0C,$23,$5E ; $3343
+        DB $06,$2D,$F8,$23,$56,$EB,$36,$80,$C9,$08,$2D,$FE,$FD,$21,$77,$4E ; $3353
+        DB $06,$08,$C5,$CD,$08,$2E,$06,$11,$2E,$C1,$11,$0A,$00,$FD,$19,$08 ; $3363
+        DB $2E,$0E,$10,$F4,$C9,$FD,$46,$00,$CB,$78,$08,$2E,$16,$C8,$FD,$CB ; $3373
+        DB $03,$7E,$C0,$CB,$70,$08,$2E,$1E,$20,$28,$CB,$68,$C8,$FD,$7E,$01 ; $3383
+        DB $08,$2E,$26,$FE,$98,$38,$27,$21,$12,$4F,$CB,$08,$2E,$2E,$6E,$20 ; $3393
+        DB $17,$FD,$7E,$02,$D6,$2F,$08,$2E,$36,$FE,$02,$30,$0E,$CB,$EE,$21 ; $33A3
+        DB $41,$08,$2E,$3E,$4F,$CB,$DE,$21,$D3,$2C,$F3,$CD,$08,$2E,$46,$D9 ; $33B3
+        DB $2E,$FD,$36,$00,$00,$FD,$CB,$08,$2E,$4E,$03,$FE,$C9,$CD,$FD,$21 ; $33C3
+        DB $CD,$6E,$08,$2E,$56,$2E,$CD,$C5,$23,$CD,$6E,$2E,$CD,$08,$2E,$5E ; $33D3
+        DB $80,$26,$CD,$6E,$2E,$CD,$24,$29,$08,$2E,$66,$CD,$6E,$2E,$FD,$CB ; $33E3
+        DB $00,$AE,$C9,$08,$2E,$6E,$DD,$CB,$00,$7E,$C8,$18,$19,$C3,$DA,$34 ; $33F3
+        DB $C3,$09,$34,$C3,$37,$35 ; $3403
+
+; ===========================================================================
+; Select the pending sound event from three eight-bit event banks.
+; ===========================================================================
+
+SOUND_SELECT_EVENT:
+        LD HL,RAM_SOUND_EVENTS_HIGH
+        LD DE,SOUND_EVENT_16
+        PUSH HL
+        CALL SOUND_SCAN_EVENT_BITS
+        POP HL
+        DEC HL
+        LD DE,SOUND_EVENT_08
+        PUSH HL
+        CALL SOUND_SCAN_EVENT_BITS
+        POP HL
+        DEC HL
+        LD DE,SOUND_EVENT_00
+        CALL SOUND_SCAN_EVENT_BITS
+        LD A,(RAM_SOUND_COUNTDOWN)
+        AND A
+        RET NZ
+        JP SOUND_RESUME
+
+; ===========================================================================
+; Scan the lowest pending bit and compare event priority.
+; ===========================================================================
+
+SOUND_SCAN_EVENT_BITS:
+        LD A,(HL)
+        LD (HL),$00
+
+SOUND_SELECT_342F:
+        SRL A
+        JR C,SOUND_SELECT_3439
+        INC DE
+        INC DE
+        INC DE
+        JR NZ,SOUND_SELECT_342F
+        RET
+
+SOUND_SELECT_3439:
+        LD HL,RAM_SOUND_PRIORITY
+        PUSH HL
+        LD A,(HL)
+        DEC A
+        JR NZ,SOUND_SELECT_3447
+        LD HL,(RAM_SOUND_STREAM)
+        LD (RAM_SOUND_SAVED_STREAM),HL
+
+SOUND_SELECT_3447:
+        LD A,(DE)
+        INC HL
+        POP HL
+        CP (HL)
+        RET C
+        JR NZ,SOUND_SELECT_3454
+        LD A,(RAM_SOUND_AUX_COUNTDOWN)
+        AND A
+        RET NZ
+        LD A,(HL)
+
+SOUND_SELECT_3454:
+        EX DE,HL
+        INC HL
+        LD C,(HL)
+        INC HL
+        LD B,(HL)
+        LD (RAM_SOUND_STREAM),BC
+        LD (DE),A
+        XOR A
+        LD (RAM_SOUND_COUNTDOWN),A
+        LD (RAM_SOUND_AUX_COUNTDOWN),A
+        RET
+
+; ===========================================================================
+; Resume the current sound stream when playback is active.
+; ===========================================================================
+
+SOUND_RESUME:
+        LD A,(RAM_SOUND_PRIORITY)
+        AND A
+        RET Z
+        CALL SOUND_DISABLE_MODULATORS
+        LD HL,(RAM_SOUND_STREAM)
+        EX DE,HL
+
+; ===========================================================================
+; Fetch a sound command through DE and dispatch via its indexed handler.
+; ===========================================================================
 
 SOUND_COMMAND_LOOP:
         LD HL,SOUND_COMMAND_LOOP
@@ -370,8 +701,8 @@ SOUND_COMMAND_LOOP:
 
 SOUND_DISABLE_MODULATORS:
         XOR A
-        LD ($4F4B),A
-        LD ($4F53),A
+        LD (RAM_SOUND_MODULATOR_1),A
+        LD (RAM_SOUND_MODULATOR_2),A
         RET
 
 SOUND_WRITE_PORT_10:
@@ -421,38 +752,38 @@ SOUND_JUMP_STREAM:
 
 SOUND_SET_AUX_COUNTDOWN:
         LD A,(DE)
-        LD ($4F49),A
+        LD (RAM_SOUND_AUX_COUNTDOWN),A
         INC DE
         RET
 
 SOUND_YIELD:
         POP HL
         LD A,(DE)
-        LD ($4F4A),A
+        LD (RAM_SOUND_COUNTDOWN),A
         INC DE
         EX DE,HL
-        LD ($4F44),HL
+        LD (RAM_SOUND_STREAM),HL
         RET
 
 SOUND_END_STREAM:
         POP HL
-        LD HL,($4F46)
+        LD HL,(RAM_SOUND_SAVED_STREAM)
         LD A,H
         OR L
         JR Z,SOUND_RESET
         CALL SOUND_DISABLE_MODULATORS
-        LD ($4F44),HL
+        LD (RAM_SOUND_STREAM),HL
         LD A,$01
-        LD ($4F48),A
+        LD (RAM_SOUND_PRIORITY),A
         RET
 
 SOUND_RESET:
         CALL SOUND_DISABLE_MODULATORS
-        LD ($4F4A),A
-        LD ($4F48),A
+        LD (RAM_SOUND_COUNTDOWN),A
+        LD (RAM_SOUND_PRIORITY),A
         LD H,A
         LD L,A
-        LD ($4F46),HL
+        LD (RAM_SOUND_SAVED_STREAM),HL
         LD BC,$0818
 
 SOUND_34EB:
@@ -461,18 +792,18 @@ SOUND_34EB:
         RET
 
 SOUND_SETUP_MODULATOR_1:
-        LD HL,$4F4B
+        LD HL,RAM_SOUND_MODULATOR_1
         JR SOUND_34F8
 
 SOUND_SETUP_MODULATOR_2:
-        LD HL,$4F53
+        LD HL,RAM_SOUND_MODULATOR_2
 
 SOUND_34F8:
         CALL SOUND_COPY_BYTE
         BIT 2,A
         JR Z,SOUND_3504
         LD A,$FF
-        LD ($4F4A),A
+        LD (RAM_SOUND_COUNTDOWN),A
 
 SOUND_3504:
         LD (HL),$01
@@ -490,6 +821,10 @@ SOUND_COPY_BYTE:
         LD (HL),A
         INC HL
         RET
+
+; ===========================================================================
+; Little-endian native handler addresses indexed by sound command.
+; ===========================================================================
 
 SOUND_COMMAND_TABLE:
         DW SOUND_WRITE_PORT_10 ; command $00
@@ -510,11 +845,15 @@ SOUND_COMMAND_TABLE:
 ; Remaining original bytes.
 ; Periodic sound update and modulator service.
 
+; ===========================================================================
+; Service the playback countdowns and both modulation records.
+; ===========================================================================
+
 SOUND_TICK:
-        LD A,($4F48)
+        LD A,(RAM_SOUND_PRIORITY)
         AND A
         RET Z
-        LD HL,$4F49
+        LD HL,RAM_SOUND_AUX_COUNTDOWN
         LD A,(HL)
         AND A
         CALL NZ,SOUND_DEC_AUX
@@ -523,9 +862,13 @@ SOUND_TICK:
         AND A
         RET Z
         DEC (HL)
-        LD HL,$4F4B
+        LD HL,RAM_SOUND_MODULATOR_1
         CALL SOUND_UPDATE_MODULATOR
-        LD HL,$4F53
+        LD HL,RAM_SOUND_MODULATOR_2
+
+; ===========================================================================
+; Update one modulation record and write its selected sound port.
+; ===========================================================================
 
 SOUND_UPDATE_MODULATOR:
         BIT 7,(HL)
@@ -623,174 +966,174 @@ SOUND_35AE:
 
 SOUND_HOLD_COUNTDOWN:
         LD A,$02
-        LD ($4F4A),A
+        LD (RAM_SOUND_COUNTDOWN),A
         RET
 
 SOUND_DEC_AUX:
         DEC (HL)
         RET
-        DB $7E,$C8,$08,$2F,$BA,$7E,$EE,$81,$77,$DB,$08 ; $35BE
-        DB $E5,$CD,$08,$2F,$C2,$CC,$2F,$E1,$DB,$08,$A7,$C8,$CB,$08,$2F,$CA ; $35C9
-        DB $F6,$C9,$CB,$66,$28,$15,$11,$0E,$08,$2F,$D2,$30,$CB,$6E,$3E,$08 ; $35D9
-        DB $28,$02,$3E,$08,$2F,$DA,$10,$D9,$47,$D9,$0E,$27,$3E,$01,$08,$2F ; $35E9
-        DB $E2,$C3,$F8,$2F,$11,$06,$30,$CB,$6E,$08,$2F,$EA,$0E,$26,$3E,$02 ; $35F9
-        DB $28,$04,$0E,$24,$08,$2F,$F2,$3E,$04,$D9,$06,$02,$D9,$08,$23,$08 ; $3609
-        DB $2F,$FA,$7E,$D3,$0C,$23,$7E,$23,$66,$6F,$08,$30,$02,$D9,$C3,$F3 ; $3619
-        DB $2E,$A0,$A2,$0A,$08,$08,$30,$0A,$0A,$08,$A0,$A2,$20,$20,$80,$80 ; $3629
-        DB $08,$30,$12,$20,$20,$80,$20,$20,$20,$80,$80,$04,$30,$1A,$20,$20 ; $3639
-        DB $80,$20,$00,$45,$4E,$20,$45,$52,$52,$4F,$52,$20,$2D,$20,$45,$4E ; $3649
-        DB $44,$20,$4F,$46,$20,$44,$49,$52,$45,$43,$54,$4F,$52,$59,$00,$FF ; $3659
-        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $3669
-        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $3679
-        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $3689
-        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $3699
-        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $36A9
-        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $36B9
-        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $36C9
-        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $36D9
-        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $36E9
-        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$78,$37,$88,$37,$98,$37,$A6,$37,$B6 ; $36F9
-        DB $37,$C6,$37,$D6,$37,$E4,$37,$F4,$37,$14,$38,$34,$38,$54,$38,$74 ; $3709
-        DB $38,$86,$38,$94,$38,$9A,$38,$9E,$38,$A4,$38,$B6,$38,$DC,$38,$1E ; $3719
-        DB $39,$30,$39,$40,$39,$52,$39,$64,$39,$64,$39,$72,$39,$72,$39,$80 ; $3729
-        DB $39,$86,$39,$8C,$39,$80,$39,$96,$39,$96,$39,$A2,$39,$A2,$39,$AE ; $3739
-        DB $39,$BA,$39,$AE,$39,$BA,$39,$C6,$39,$C6,$39,$CA,$39,$CA,$39,$CE ; $3749
-        DB $39,$CE,$39,$D4,$39,$D4,$39,$DA,$39,$DA,$39,$E8,$39,$E8,$39,$F6 ; $3759
-        DB $39,$F6,$39,$08,$3A,$08,$3A,$1A,$3A,$20,$3A,$2E,$3A,$1A,$3A,$02 ; $3769
-        DB $07,$03,$00,$03,$00,$0F,$C0,$0E,$C0,$3E,$F0,$38,$B0,$30,$30,$02 ; $3779
-        DB $07,$00,$3C,$03,$FC,$3F,$B0,$FA,$F0,$EA,$C0,$0B,$C0,$0F,$00,$02 ; $3789
-        DB $06,$00,$00,$FC,$00,$2F,$C0,$0A,$FC,$2F,$C0,$FC,$00,$02,$07,$0F ; $3799
-        DB $00,$0B,$C0,$EA,$C0,$FA,$F0,$3F,$B0,$03,$FC,$00,$3C,$02,$07,$30 ; $37A9
-        DB $30,$38,$B0,$3E,$F0,$0E,$C0,$0F,$C0,$03,$00,$03,$00,$02,$07,$00 ; $37B9
-        DB $F0,$03,$E0,$03,$AB,$0F,$AF,$0E,$FC,$3F,$C0,$3C,$00,$02,$06,$00 ; $37C9
-        DB $00,$00,$FC,$0F,$E0,$FE,$80,$0F,$E0,$00,$FC,$02,$07,$F0,$00,$FF ; $37D9
-        DB $00,$3B,$F0,$3E,$BC,$0E,$AC,$0F,$80,$03,$C0,$03,$0A,$01,$54,$00 ; $37E9
-        DB $06,$A9,$00,$10,$00,$40,$60,$00,$90,$60,$00,$90,$60,$00,$90,$60 ; $37F9
-        DB $00,$90,$10,$00,$40,$06,$A9,$00,$01,$54,$00,$03,$0A,$02,$A8,$00 ; $3809
-        DB $09,$56,$00,$25,$55,$80,$94,$01,$60,$94,$01,$60,$94,$01,$60,$94 ; $3819
-        DB $01,$60,$25,$55,$80,$09,$56,$00,$02,$A8,$00,$03,$0A,$01,$54,$00 ; $3829
-        DB $06,$A9,$00,$1A,$AA,$40,$69,$56,$90,$69,$06,$90,$69,$06,$90,$69 ; $3839
-        DB $56,$90,$1A,$AA,$40,$06,$A9,$00,$01,$54,$00,$03,$0A,$02,$A8,$00 ; $3849
-        DB $09,$56,$00,$25,$55,$80,$96,$A9,$60,$96,$59,$60,$96,$A9,$60,$96 ; $3859
-        DB $A9,$60,$25,$55,$80,$09,$56,$00,$02,$A8,$00,$02,$08,$02,$80,$09 ; $3869
-        DB $60,$25,$98,$9A,$56,$95,$A6,$26,$58,$09,$60,$02,$80,$02,$06,$0A ; $3879
-        DB $00,$25,$80,$80,$60,$91,$20,$24,$80,$0A,$00,$01,$04,$28,$92,$86 ; $3889
-        DB $28,$01,$02,$90,$60,$01,$04,$14,$5A,$59,$14,$02,$08,$02,$80,$0A ; $3899
-        DB $A0,$29,$A8,$A5,$BA,$A6,$BA,$2A,$F8,$0A,$A0,$02,$80,$03,$0C,$00 ; $38A9
-        DB $14,$00,$00,$55,$00,$01,$59,$40,$05,$56,$50,$15,$55,$94,$5F,$F5 ; $38B9
-        DB $95,$57,$FD,$55,$15,$FD,$54,$05,$5D,$50,$01,$0D,$40,$00,$55,$00 ; $38C9
-        DB $00,$14,$00,$04,$10,$00,$0F,$F0,$00,$00,$3F,$FC,$00,$00,$FF,$EF ; $38D9
-        DB $00,$03,$F7,$FB,$C0,$0F,$F5,$FA,$F0,$3F,$57,$FB,$FC,$FF,$F7,$EA ; $38E9
-        DB $FF,$EF,$FF,$FF,$FF,$EA,$BF,$FF,$FF,$FE,$AF,$D5,$7F,$3F,$EF,$57 ; $38F9
-        DB $FC,$0F,$AD,$57,$F0,$03,$EF,$5F,$C0,$00,$FF,$FF,$00,$00,$3F,$FC ; $3909
-        DB $00,$00,$0F,$F0,$00,$02,$08,$00,$00,$00,$00,$01,$40,$06,$90,$06 ; $3919
-        DB $90,$01,$40,$00,$00,$00,$00,$02,$07,$00,$00,$02,$80,$2F,$F8,$2F ; $3929
-        DB $F8,$2A,$A8,$02,$80,$00,$00,$02,$08,$0F,$F0,$3F,$FC,$F5,$5F,$F6 ; $3939
-        DB $9F,$F6,$9F,$F5,$5F,$3F,$FC,$0F,$F0,$02,$08,$00,$00,$05,$50,$15 ; $3949
-        DB $54,$14,$14,$14,$14,$15,$54,$05,$50,$00,$00,$03,$04,$00,$15,$03 ; $3959
-        DB $D7,$D7,$20,$D7,$D7,$0C,$00,$15,$01,$03,$04,$00,$15,$02,$D7,$D7 ; $3969
-        DB $30,$D7,$D7,$08,$00,$15,$03,$02,$02,$00,$00,$66,$66,$02,$02,$BB ; $3979
-        DB $BA,$BB,$BA,$02,$04,$77,$77,$40,$01,$40,$01,$77,$77,$02,$05,$1D ; $3989
-        DB $00,$66,$40,$DD,$C0,$66,$40,$1D,$00,$02,$05,$2E,$00,$99,$80,$EE ; $3999
-        DB $C0,$99,$80,$2E,$00,$02,$05,$04,$00,$1D,$00,$7D,$00,$1D,$00,$04 ; $39A9
-        DB $00,$02,$05,$80,$80,$22,$00,$08,$00,$22,$00,$80,$80,$01,$02,$D0 ; $39B9
-        DB $70,$01,$02,$70,$D0,$01,$04,$14,$BE,$BE,$14,$01,$04,$28,$7D,$7D ; $39C9
-        DB $28,$02,$06,$0F,$00,$35,$C0,$EF,$B0,$EF,$B0,$35,$C0,$0F,$00,$02 ; $39D9
-        DB $06,$0F,$00,$3A,$C0,$DF,$70,$DF,$70,$3A,$C0,$0F,$00,$02,$08,$03 ; $39E9
-        DB $C0,$0D,$70,$3F,$FC,$EE,$7B,$ED,$BB,$3F,$FC,$0D,$70,$03,$C0,$02 ; $39F9
-        DB $08,$03,$C0,$0E,$B0,$3F,$FC,$DD,$B7,$DE,$77,$3F,$FC,$0E,$B0,$03 ; $3A09
-        DB $C0,$01,$04,$3C,$EB,$EB,$3C,$02,$06,$2A,$80,$4F,$10,$70,$D0,$70 ; $3A19
-        DB $D0,$4F,$10,$2A,$80,$02,$08,$15,$54,$8F,$F2,$B2,$8E,$B4,$1E,$B4 ; $3A29
-        DB $1E,$B2,$8E,$8F,$F2,$15,$54,$20,$2D,$20,$54,$52,$41,$43,$4B,$3D ; $3A39
-        DB $FF,$FF,$20,$53,$45,$43,$54,$4F,$52,$3D,$FF,$FF,$0D,$0A,$07,$00 ; $3A49
-        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $3A59
-        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $3A69
-        DB $FF,$FF,$FF,$FF,$FF,$FF,$7C,$FE,$55,$38,$04,$CB,$88,$18,$0A,$7C ; $3A79
-        DB $DD,$BE,$09,$28,$01,$0C,$22,$68,$4E,$DD,$CB,$00,$76,$DD,$CB,$00 ; $3A89
-        DB $B6,$20,$02,$0D,$F8,$78,$A7,$28,$07,$FF,$5D,$0E,$2B,$DD,$77,$0A ; $3A99
-        DB $DD,$5E,$05,$DD,$56,$09,$DD,$7E,$0A,$01,$0C,$00,$21,$00,$37,$DD ; $3AA9
-        DB $CB,$00,$66,$CA,$CF,$24,$D5,$FF,$5B,$FF,$2A,$E1,$19,$EB,$21,$10 ; $3AB9
-        DB $37,$C3,$CF,$24,$DD,$7E,$05,$FE,$10,$30,$09,$DD,$7E,$01,$E6,$F8 ; $3AC9
-        DB $DD,$77,$01,$C9,$DD,$CB,$00,$AE,$21,$13,$4F,$CB,$CE,$C9,$DD,$CB ; $3AD9
-        DB $0C,$9E,$DD,$CB,$00,$6E,$C0,$DD,$CB,$00,$E6,$DD,$36,$0A,$08,$21 ; $3AE9
-        DB $40,$4F,$CB,$D6,$E1,$C9,$FD,$FD,$FD,$FD,$FD,$FD,$FD,$FD,$FD,$FD ; $3AF9
-        DB $FF,$FF,$01,$01,$03,$03,$00,$04,$00,$06,$07,$05,$00,$02,$01,$03 ; $3B09
-        DB $FD,$21,$60,$4E,$79,$FD,$96,$05,$84,$BD,$D0,$78,$FD,$96,$09,$82 ; $3B19
-        DB $BB,$D0,$FD,$CB,$0C,$DE,$C9,$21,$13,$4F,$7E,$A7,$C8,$1F,$38,$3F ; $3B29
-        DB $1F,$11,$40,$4F,$38,$2B,$1F,$38,$3F,$CB,$D6,$EB,$CB,$C6,$3E,$04 ; $3B39
-        DB $32,$FF,$4F,$3E,$20,$D3,$0C,$21,$68,$01,$11,$00,$31,$0E,$13,$06 ; $3B49
-        DB $04,$1A,$13,$77,$23,$10,$FA,$D5,$11,$24,$00,$19,$D1,$0D,$20,$EF ; $3B59
-        DB $C9,$36,$00,$EB,$CB,$CE,$21,$DE,$4F,$CB,$F6,$3E,$26,$18,$D1,$CB ; $3B69
-        DB $86,$CB,$D6,$11,$63,$7D,$18,$07,$CB,$96,$CB,$C6,$11,$7D,$63,$0E ; $3B79
-        DB $02,$28,$02,$0E,$06,$ED,$51,$0C,$ED,$59,$C9,$E5,$CB,$3B,$CB,$3B ; $3B89
-        DB $26,$00,$6A,$54,$29,$29,$29,$E5,$29,$29,$19,$D1,$19,$EB,$E1,$C9 ; $3B99
-        DB $FF,$37,$00,$55,$08,$84,$2B,$4F,$3A,$F3,$4F,$3D,$C8,$FF,$37,$28 ; $3BA9
-        DB $55,$04,$84,$2D,$4F,$3D,$C8,$FF,$37,$50,$55,$0C,$84,$2F,$4F,$3D ; $3BB9
-        DB $C8,$FF,$37,$78,$55,$04,$84,$31,$4F,$C9,$CD,$F8,$2B,$19,$79,$86 ; $3BC9
-        DB $27,$77,$23,$78,$8E,$27,$77,$21,$DE,$4F,$CB,$FE,$C9,$CD,$F8,$2B ; $3BD9
-        DB $19,$01,$08,$C4,$11,$48,$01,$DD,$21,$0D,$02,$F3,$FF,$36,$C9,$21 ; $3BE9
-        DB $29,$4F,$3A,$26,$4F,$5F,$16,$00,$19,$C9,$3E,$5F,$D3,$01,$CD,$82 ; $3BF9
-        DB $2C,$FE,$F0,$3E,$04,$30,$2A,$FF,$77,$00,$47,$0F,$0F,$0F,$E6,$1F ; $3C09
-        DB $D6,$0A,$FE,$0D,$38,$E4,$78,$F6,$07,$D3,$01,$FF,$77,$00,$E6,$03 ; $3C19
-        DB $4F,$47,$04,$3E,$08,$17,$10,$FD,$57,$A6,$20,$EF,$7A,$B6,$E6,$F0 ; $3C29
-        DB $B1,$77,$E6,$0F,$FF,$5B,$97,$2C,$D9,$FF,$5B,$A1,$2C,$EB,$16,$01 ; $3C39
-        DB $F3,$3E,$04,$D3,$19,$3E,$28,$D3,$0C,$0E,$08,$D9,$1A,$13,$D9,$CD ; $3C49
-        DB $8A,$2C,$37,$CB,$12,$0D,$20,$F3,$0E,$08,$D9,$1B,$1A,$D9,$CB,$1A ; $3C59
-        DB $CD,$8A,$2C,$0D,$20,$F4,$CD,$82,$2C,$FE,$04,$28,$06,$21,$D3,$2C ; $3C69
-        DB $C3,$D9,$2E,$21,$12,$4F,$CB,$EE,$C9,$21,$1F,$4F,$CD,$FB,$2B,$7E ; $3C79
-        DB $C9,$47,$72,$23,$72,$D5,$11,$27,$00,$19,$D1,$10,$F5,$C9,$CB,$2C ; $3C89
-        DB $C3,$2C,$BB,$2C,$B3,$2C,$AB,$2C,$EE,$05,$86,$04,$1E,$03,$06,$02 ; $3C99
-        DB $26,$00,$02,$03,$04,$05,$06,$07,$09,$0A,$01,$02,$03,$04,$05,$06 ; $3CA9
-        DB $07,$08,$01,$01,$02,$03,$04,$05,$06,$07,$01,$01,$02,$02,$03,$03 ; $3CB9
-        DB $04,$04,$01,$01,$01,$01,$01,$02,$02,$02,$20,$2E,$07,$D8,$2C,$01 ; $3CC9
-        DB $06,$3F,$3F,$FF,$FF,$3F,$3F,$1E,$01,$18,$0A,$1E,$02,$18,$06,$1E ; $3CD9
-        DB $03,$18,$02,$1E,$04,$3A,$26,$4F,$BB,$C0,$CB,$60,$C8,$3A,$12,$4F ; $3CE9
-        DB $CB,$67,$C0,$FD,$21,$60,$4E,$FD,$CB,$00,$66,$C0,$DD,$21,$77,$4E ; $3CF9
-        DB $06,$08,$11,$0A,$00,$DD,$CB,$00,$7E,$28,$05,$DD,$19,$10,$F6,$C9 ; $3D09
-        DB $FD,$CB,$00,$6E,$C0,$21,$42,$4F,$CB,$CE,$FD,$7E,$0A,$F6,$80,$DD ; $3D19
-        DB $77,$00,$E6,$07,$FF,$5B,$40,$2D,$7B,$FD,$86,$05,$DD,$77,$01,$7A ; $3D29
-        DB $FD,$86,$09,$DD,$77,$02,$C9,$03,$FC,$0A,$FC,$0A,$03,$0A,$0A,$03 ; $3D39
-        DB $0A,$FD,$0A,$FC,$03,$FC,$FC,$21,$77,$4E,$06,$08,$CD,$6E,$2D,$11 ; $3D49
-        DB $0A,$00,$19,$10,$F7,$C9,$21,$7A,$4E,$06,$08,$CD,$C2,$2D,$11,$0A ; $3D59
-        DB $00,$19,$10,$F7,$C9,$7E,$E6,$E0,$FE,$80,$C0,$E5,$7E,$E6,$07,$5F ; $3D69
-        DB $16,$00,$E5,$21,$B2,$2D,$19,$19,$5E,$23,$56,$E1,$23,$7E,$83,$FE ; $3D79
-        DB $A0,$30,$22,$77,$5F,$23,$7E,$82,$FE,$08,$38,$19,$FE,$5B,$30,$15 ; $3D89
-        DB $77,$57,$23,$E5,$CB,$66,$20,$03,$23,$23,$23,$CD,$F8,$24,$E1,$CB ; $3D99
-        DB $EE,$CB,$FE,$E1,$C9,$E1,$CB,$F6,$C9,$00,$FE,$02,$FE,$02,$00,$02 ; $3DA9
-        DB $02,$00,$02,$FE,$02,$FE,$00,$FE,$FE,$CB,$7E,$C8,$CB,$BE,$E5,$CB ; $3DB9
-        DB $76,$CB,$B6,$C4,$EA,$2D,$E1,$CB,$6E,$C8,$7E,$EE,$70,$77,$E5,$DB ; $3DC9
-        DB $08,$CD,$EA,$2D,$E1,$DB,$08,$A7,$C8,$E5,$DD,$E1,$DD,$CB,$FD,$EE ; $3DD9
-        DB $C9,$CB,$66,$11,$03,$00,$28,$01,$19,$23,$7E,$D3,$0C,$23,$5E,$23 ; $3DE9
-        DB $56,$EB,$36,$80,$C9,$FD,$21,$77,$4E,$06,$08,$C5,$CD,$11,$2E,$C1 ; $3DF9
-        DB $11,$0A,$00,$FD,$19,$10,$F4,$C9,$FD,$46,$00,$CB,$78,$C8,$FD,$CB ; $3E09
-        DB $03,$7E,$C0,$CB,$70,$20,$28,$CB,$68,$C8,$FD,$7E,$01,$FE,$98,$38 ; $3E19
-        DB $27,$21,$12,$4F,$CB,$6E,$20,$17,$FD,$7E,$02,$D6,$2F,$FE,$02,$30 ; $3E29
-        DB $0E,$CB,$EE,$21,$41,$4F,$CB,$DE,$21,$D3,$2C,$F3,$CD,$D9,$2E,$FD ; $3E39
-        DB $36,$00,$00,$FD,$CB,$03,$FE,$C9,$CD,$FD,$21,$CD,$6E,$2E,$CD,$C5 ; $3E49
-        DB $23,$CD,$6E,$2E,$CD,$80,$26,$CD,$6E,$2E,$CD,$24,$29,$CD,$6E,$2E ; $3E59
-        DB $FD,$CB,$00,$AE,$C9,$DD,$CB,$00,$7E,$C8,$18,$19,$FD,$21,$77,$4E ; $3E69
-        DB $D9,$06,$08,$11,$0A,$00,$D9,$CD,$89,$2E,$D9,$FD,$19,$10,$F7,$C9 ; $3E79
-        DB $FD,$CB,$00,$7E,$C8,$79,$FD,$96,$01,$84,$BD,$D0,$78,$FD,$96,$02 ; $3E89
-        DB $82,$BB,$D0,$FD,$CB,$00,$F6,$DD,$CB,$00,$EE,$C9,$7E,$A7,$CA,$AC ; $3E99
-        DB $2E,$35,$C9,$23,$CB,$7E,$C8,$CB,$BE,$E5,$CB,$76,$CB,$B6,$C4,$D0 ; $3EA9
-        DB $2E,$E1,$CB,$6E,$C8,$7E,$EE,$70,$77,$E5,$DB,$08,$CD,$D0,$2E,$E1 ; $3EB9
-        DB $DB,$08,$A7,$C8,$CB,$DE,$C9,$CB,$66,$11,$05,$00,$28,$01,$19,$23 ; $3EC9
-        DB $7E,$D3,$0C,$23,$5E,$23,$56,$D5,$23,$5E,$23,$56,$E1,$1A,$08,$1A ; $3ED9
-        DB $13,$D6,$28,$ED,$44,$4F,$1A,$13,$D9,$47,$D9,$08,$47,$08,$1A,$13 ; $3EE9
-        DB $77,$23,$10,$FA,$70,$09,$D9,$10,$F1,$C9,$3E,$01,$32,$D8,$4F,$DD ; $3EF9
-        DB $21,$FC,$4E,$DD,$7E,$00,$47,$E6,$C0,$FE,$80,$C0,$78,$1F,$1F,$E6 ; $3F09
-        DB $03,$FF,$5D,$A6,$2F,$47,$FD,$21,$60,$4E,$DD,$7E,$03,$FD,$96,$05 ; $3F19
-        DB $1E,$00,$30,$07,$80,$38,$04,$CB,$C3,$ED,$44,$57,$FE,$16,$30,$02 ; $3F29
-        DB $CB,$D3,$DD,$7E,$04,$FD,$96,$09,$30,$07,$80,$38,$04,$CB,$CB,$ED ; $3F39
-        DB $44,$FE,$16,$30,$02,$CB,$DB,$08,$0E,$80,$7B,$E6,$0C,$FE,$0C,$20 ; $3F49
-        DB $02,$CB,$E9,$08,$CB,$38,$BA,$38,$1F,$CB,$E1,$DD,$7E,$04,$CB,$4B ; $3F59
-        DB $28,$06,$80,$80,$C6,$02,$18,$08,$D6,$0A,$CB,$69,$28,$02,$D6,$08 ; $3F69
-        DB $57,$DD,$7E,$03,$80,$5F,$18,$1B,$DD,$7E,$03,$CB,$43,$28,$06,$80 ; $3F79
-        DB $80,$C6,$06,$18,$08,$D6,$0E,$CB,$69,$28,$02,$D6,$08,$5F,$DD,$7E ; $3F89
-        DB $04,$80,$57,$21,$0D,$4F,$E5,$CD,$F8,$24,$E1,$71,$C9,$02,$04,$06 ; $3F99
-        DB $08,$7E,$E6,$07,$CA,$B1,$2F,$34,$CB,$5E,$CB,$9E,$20,$15,$CB,$7E ; $3FA9
-        DB $C8,$7E,$EE,$81,$77,$DB,$08,$E5,$CD,$CC,$2F,$E1,$DB,$08,$A7,$C8 ; $3FB9
-        DB $CB,$F6,$C9,$CB,$66,$28,$15,$11,$0E,$30,$CB,$6E,$3E,$08,$28,$02 ; $3FC9
-        DB $3E,$10,$D9,$47,$D9,$0E,$27,$3E,$01,$C3,$F8,$2F,$11,$06,$30,$CB ; $3FD9
-        DB $6E,$0E,$26,$3E,$02,$28,$04,$0E,$24,$3E,$04,$D9,$06,$02,$D9,$08 ; $3FE9
-        DB $23,$7E,$D3,$0C,$23,$7E,$23 ; $3FF9
+        DB $7E,$C8,$08,$2F,$BA,$7E,$EE,$81,$77,$DB,$08,$E5,$CD,$08,$2F,$C2 ; $35BE
+        DB $CC,$2F,$E1,$DB,$08,$A7,$C8,$CB,$08,$2F,$CA,$F6,$C9,$CB,$66,$28 ; $35CE
+        DB $15,$11,$0E,$08,$2F,$D2,$30,$CB,$6E,$3E,$08,$28,$02,$3E,$08,$2F ; $35DE
+        DB $DA,$10,$D9,$47,$D9,$0E,$27,$3E,$01,$08,$2F,$E2,$C3,$F8,$2F,$11 ; $35EE
+        DB $06,$30,$CB,$6E,$08,$2F,$EA,$0E,$26,$3E,$02,$28,$04,$0E,$24,$08 ; $35FE
+        DB $2F,$F2,$3E,$04,$D9,$06,$02,$D9,$08,$23,$08,$2F,$FA,$7E,$D3,$0C ; $360E
+        DB $23,$7E,$23,$66,$6F,$08,$30,$02,$D9,$C3,$F3,$2E,$A0,$A2,$0A,$08 ; $361E
+        DB $08,$30,$0A,$0A,$08,$A0,$A2,$20,$20,$80,$80,$08,$30,$12,$20,$20 ; $362E
+        DB $80,$20,$20,$20,$80,$80,$04,$30,$1A,$20,$20,$80,$20,$00,$45,$4E ; $363E
+        DB $20,$45,$52,$52,$4F,$52,$20,$2D,$20,$45,$4E,$44,$20,$4F,$46,$20 ; $364E
+        DB $44,$49,$52,$45,$43,$54,$4F,$52,$59,$00,$FF,$FF,$FF,$FF,$FF,$FF ; $365E
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $366E
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $367E
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $368E
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $369E
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $36AE
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $36BE
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $36CE
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $36DE
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $36EE
+        DB $FF,$FF,$78,$37,$88,$37,$98,$37,$A6,$37,$B6,$37,$C6,$37,$D6,$37 ; $36FE
+        DB $E4,$37,$F4,$37,$14,$38,$34,$38,$54,$38,$74,$38,$86,$38,$94,$38 ; $370E
+        DB $9A,$38,$9E,$38,$A4,$38,$B6,$38,$DC,$38,$1E,$39,$30,$39,$40,$39 ; $371E
+        DB $52,$39,$64,$39,$64,$39,$72,$39,$72,$39,$80,$39,$86,$39,$8C,$39 ; $372E
+        DB $80,$39,$96,$39,$96,$39,$A2,$39,$A2,$39,$AE,$39,$BA,$39,$AE,$39 ; $373E
+        DB $BA,$39,$C6,$39,$C6,$39,$CA,$39,$CA,$39,$CE,$39,$CE,$39,$D4,$39 ; $374E
+        DB $D4,$39,$DA,$39,$DA,$39,$E8,$39,$E8,$39,$F6,$39,$F6,$39,$08,$3A ; $375E
+        DB $08,$3A,$1A,$3A,$20,$3A,$2E,$3A,$1A,$3A,$02,$07,$03,$00,$03,$00 ; $376E
+        DB $0F,$C0,$0E,$C0,$3E,$F0,$38,$B0,$30,$30,$02,$07,$00,$3C,$03,$FC ; $377E
+        DB $3F,$B0,$FA,$F0,$EA,$C0,$0B,$C0,$0F,$00,$02,$06,$00,$00,$FC,$00 ; $378E
+        DB $2F,$C0,$0A,$FC,$2F,$C0,$FC,$00,$02,$07,$0F,$00,$0B,$C0,$EA,$C0 ; $379E
+        DB $FA,$F0,$3F,$B0,$03,$FC,$00,$3C,$02,$07,$30,$30,$38,$B0,$3E,$F0 ; $37AE
+        DB $0E,$C0,$0F,$C0,$03,$00,$03,$00,$02,$07,$00,$F0,$03,$E0,$03,$AB ; $37BE
+        DB $0F,$AF,$0E,$FC,$3F,$C0,$3C,$00,$02,$06,$00,$00,$00,$FC,$0F,$E0 ; $37CE
+        DB $FE,$80,$0F,$E0,$00,$FC,$02,$07,$F0,$00,$FF,$00,$3B,$F0,$3E,$BC ; $37DE
+        DB $0E,$AC,$0F,$80,$03,$C0,$03,$0A,$01,$54,$00,$06,$A9,$00,$10,$00 ; $37EE
+        DB $40,$60,$00,$90,$60,$00,$90,$60,$00,$90,$60,$00,$90,$10,$00,$40 ; $37FE
+        DB $06,$A9,$00,$01,$54,$00,$03,$0A,$02,$A8,$00,$09,$56,$00,$25,$55 ; $380E
+        DB $80,$94,$01,$60,$94,$01,$60,$94,$01,$60,$94,$01,$60,$25,$55,$80 ; $381E
+        DB $09,$56,$00,$02,$A8,$00,$03,$0A,$01,$54,$00,$06,$A9,$00,$1A,$AA ; $382E
+        DB $40,$69,$56,$90,$69,$06,$90,$69,$06,$90,$69,$56,$90,$1A,$AA,$40 ; $383E
+        DB $06,$A9,$00,$01,$54,$00,$03,$0A,$02,$A8,$00,$09,$56,$00,$25,$55 ; $384E
+        DB $80,$96,$A9,$60,$96,$59,$60,$96,$A9,$60,$96,$A9,$60,$25,$55,$80 ; $385E
+        DB $09,$56,$00,$02,$A8,$00,$02,$08,$02,$80,$09,$60,$25,$98,$9A,$56 ; $386E
+        DB $95,$A6,$26,$58,$09,$60,$02,$80,$02,$06,$0A,$00,$25,$80,$80,$60 ; $387E
+        DB $91,$20,$24,$80,$0A,$00,$01,$04,$28,$92,$86,$28,$01,$02,$90,$60 ; $388E
+        DB $01,$04,$14,$5A,$59,$14,$02,$08,$02,$80,$0A,$A0,$29,$A8,$A5,$BA ; $389E
+        DB $A6,$BA,$2A,$F8,$0A,$A0,$02,$80,$03,$0C,$00,$14,$00,$00,$55,$00 ; $38AE
+        DB $01,$59,$40,$05,$56,$50,$15,$55,$94,$5F,$F5,$95,$57,$FD,$55,$15 ; $38BE
+        DB $FD,$54,$05,$5D,$50,$01,$0D,$40,$00,$55,$00,$00,$14,$00,$04,$10 ; $38CE
+        DB $00,$0F,$F0,$00,$00,$3F,$FC,$00,$00,$FF,$EF,$00,$03,$F7,$FB,$C0 ; $38DE
+        DB $0F,$F5,$FA,$F0,$3F,$57,$FB,$FC,$FF,$F7,$EA,$FF,$EF,$FF,$FF,$FF ; $38EE
+        DB $EA,$BF,$FF,$FF,$FE,$AF,$D5,$7F,$3F,$EF,$57,$FC,$0F,$AD,$57,$F0 ; $38FE
+        DB $03,$EF,$5F,$C0,$00,$FF,$FF,$00,$00,$3F,$FC,$00,$00,$0F,$F0,$00 ; $390E
+        DB $02,$08,$00,$00,$00,$00,$01,$40,$06,$90,$06,$90,$01,$40,$00,$00 ; $391E
+        DB $00,$00,$02,$07,$00,$00,$02,$80,$2F,$F8,$2F,$F8,$2A,$A8,$02,$80 ; $392E
+        DB $00,$00,$02,$08,$0F,$F0,$3F,$FC,$F5,$5F,$F6,$9F,$F6,$9F,$F5,$5F ; $393E
+        DB $3F,$FC,$0F,$F0,$02,$08,$00,$00,$05,$50,$15,$54,$14,$14,$14,$14 ; $394E
+        DB $15,$54,$05,$50,$00,$00,$03,$04,$00,$15,$03,$D7,$D7,$20,$D7,$D7 ; $395E
+        DB $0C,$00,$15,$01,$03,$04,$00,$15,$02,$D7,$D7,$30,$D7,$D7,$08,$00 ; $396E
+        DB $15,$03,$02,$02,$00,$00,$66,$66,$02,$02,$BB,$BA,$BB,$BA,$02,$04 ; $397E
+        DB $77,$77,$40,$01,$40,$01,$77,$77,$02,$05,$1D,$00,$66,$40,$DD,$C0 ; $398E
+        DB $66,$40,$1D,$00,$02,$05,$2E,$00,$99,$80,$EE,$C0,$99,$80,$2E,$00 ; $399E
+        DB $02,$05,$04,$00,$1D,$00,$7D,$00,$1D,$00,$04,$00,$02,$05,$80,$80 ; $39AE
+        DB $22,$00,$08,$00,$22,$00,$80,$80,$01,$02,$D0,$70,$01,$02,$70,$D0 ; $39BE
+        DB $01,$04,$14,$BE,$BE,$14,$01,$04,$28,$7D,$7D,$28,$02,$06,$0F,$00 ; $39CE
+        DB $35,$C0,$EF,$B0,$EF,$B0,$35,$C0,$0F,$00,$02,$06,$0F,$00,$3A,$C0 ; $39DE
+        DB $DF,$70,$DF,$70,$3A,$C0,$0F,$00,$02,$08,$03,$C0,$0D,$70,$3F,$FC ; $39EE
+        DB $EE,$7B,$ED,$BB,$3F,$FC,$0D,$70,$03,$C0,$02,$08,$03,$C0,$0E,$B0 ; $39FE
+        DB $3F,$FC,$DD,$B7,$DE,$77,$3F,$FC,$0E,$B0,$03,$C0,$01,$04,$3C,$EB ; $3A0E
+        DB $EB,$3C,$02,$06,$2A,$80,$4F,$10,$70,$D0,$70,$D0,$4F,$10,$2A,$80 ; $3A1E
+        DB $02,$08,$15,$54,$8F,$F2,$B2,$8E,$B4,$1E,$B4,$1E,$B2,$8E,$8F,$F2 ; $3A2E
+        DB $15,$54,$20,$2D,$20,$54,$52,$41,$43,$4B,$3D,$FF,$FF,$20,$53,$45 ; $3A3E
+        DB $43,$54,$4F,$52,$3D,$FF,$FF,$0D,$0A,$07,$00,$FF,$FF,$FF,$FF,$FF ; $3A4E
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $3A5E
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $3A6E
+        DB $FF,$7C,$FE,$55,$38,$04,$CB,$88,$18,$0A,$7C,$DD,$BE,$09,$28,$01 ; $3A7E
+        DB $0C,$22,$68,$4E,$DD,$CB,$00,$76,$DD,$CB,$00,$B6,$20,$02,$0D,$F8 ; $3A8E
+        DB $78,$A7,$28,$07,$FF,$5D,$0E,$2B,$DD,$77,$0A,$DD,$5E,$05,$DD,$56 ; $3A9E
+        DB $09,$DD,$7E,$0A,$01,$0C,$00,$21,$00,$37,$DD,$CB,$00,$66,$CA,$CF ; $3AAE
+        DB $24,$D5,$FF,$5B,$FF,$2A,$E1,$19,$EB,$21,$10,$37,$C3,$CF,$24,$DD ; $3ABE
+        DB $7E,$05,$FE,$10,$30,$09,$DD,$7E,$01,$E6,$F8,$DD,$77,$01,$C9,$DD ; $3ACE
+        DB $CB,$00,$AE,$21,$13,$4F,$CB,$CE,$C9,$DD,$CB,$0C,$9E,$DD,$CB,$00 ; $3ADE
+        DB $6E,$C0,$DD,$CB,$00,$E6,$DD,$36,$0A,$08,$21,$40,$4F,$CB,$D6,$E1 ; $3AEE
+        DB $C9,$FD,$FD,$FD,$FD,$FD,$FD,$FD,$FD,$FD,$FD,$FF,$FF,$01,$01,$03 ; $3AFE
+        DB $03,$00,$04,$00,$06,$07,$05,$00,$02,$01,$03,$FD,$21,$60,$4E,$79 ; $3B0E
+        DB $FD,$96,$05,$84,$BD,$D0,$78,$FD,$96,$09,$82,$BB,$D0,$FD,$CB,$0C ; $3B1E
+        DB $DE,$C9,$21,$13,$4F,$7E,$A7,$C8,$1F,$38,$3F,$1F,$11,$40,$4F,$38 ; $3B2E
+        DB $2B,$1F,$38,$3F,$CB,$D6,$EB,$CB,$C6,$3E,$04,$32,$FF,$4F,$3E,$20 ; $3B3E
+        DB $D3,$0C,$21,$68,$01,$11,$00,$31,$0E,$13,$06,$04,$1A,$13,$77,$23 ; $3B4E
+        DB $10,$FA,$D5,$11,$24,$00,$19,$D1,$0D,$20,$EF,$C9,$36,$00,$EB,$CB ; $3B5E
+        DB $CE,$21,$DE,$4F,$CB,$F6,$3E,$26,$18,$D1,$CB,$86,$CB,$D6,$11,$63 ; $3B6E
+        DB $7D,$18,$07,$CB,$96,$CB,$C6,$11,$7D,$63,$0E,$02,$28,$02,$0E,$06 ; $3B7E
+        DB $ED,$51,$0C,$ED,$59,$C9,$E5,$CB,$3B,$CB,$3B,$26,$00,$6A,$54,$29 ; $3B8E
+        DB $29,$29,$E5,$29,$29,$19,$D1,$19,$EB,$E1,$C9,$FF,$37,$00,$55,$08 ; $3B9E
+        DB $84,$2B,$4F,$3A,$F3,$4F,$3D,$C8,$FF,$37,$28,$55,$04,$84,$2D,$4F ; $3BAE
+        DB $3D,$C8,$FF,$37,$50,$55,$0C,$84,$2F,$4F,$3D,$C8,$FF,$37,$78,$55 ; $3BBE
+        DB $04,$84,$31,$4F,$C9,$CD,$F8,$2B,$19,$79,$86,$27,$77,$23,$78,$8E ; $3BCE
+        DB $27,$77,$21,$DE,$4F,$CB,$FE,$C9,$CD,$F8,$2B,$19,$01,$08,$C4,$11 ; $3BDE
+        DB $48,$01,$DD,$21,$0D,$02,$F3,$FF,$36,$C9,$21,$29,$4F,$3A,$26,$4F ; $3BEE
+        DB $5F,$16,$00,$19,$C9,$3E,$5F,$D3,$01,$CD,$82,$2C,$FE,$F0,$3E,$04 ; $3BFE
+        DB $30,$2A,$FF,$77,$00,$47,$0F,$0F,$0F,$E6,$1F,$D6,$0A,$FE,$0D,$38 ; $3C0E
+        DB $E4,$78,$F6,$07,$D3,$01,$FF,$77,$00,$E6,$03,$4F,$47,$04,$3E,$08 ; $3C1E
+        DB $17,$10,$FD,$57,$A6,$20,$EF,$7A,$B6,$E6,$F0,$B1,$77,$E6,$0F,$FF ; $3C2E
+        DB $5B,$97,$2C,$D9,$FF,$5B,$A1,$2C,$EB,$16,$01,$F3,$3E,$04,$D3,$19 ; $3C3E
+        DB $3E,$28,$D3,$0C,$0E,$08,$D9,$1A,$13,$D9,$CD,$8A,$2C,$37,$CB,$12 ; $3C4E
+        DB $0D,$20,$F3,$0E,$08,$D9,$1B,$1A,$D9,$CB,$1A,$CD,$8A,$2C,$0D,$20 ; $3C5E
+        DB $F4,$CD,$82,$2C,$FE,$04,$28,$06,$21,$D3,$2C,$C3,$D9,$2E,$21,$12 ; $3C6E
+        DB $4F,$CB,$EE,$C9,$21,$1F,$4F,$CD,$FB,$2B,$7E,$C9,$47,$72,$23,$72 ; $3C7E
+        DB $D5,$11,$27,$00,$19,$D1,$10,$F5,$C9,$CB,$2C,$C3,$2C,$BB,$2C,$B3 ; $3C8E
+        DB $2C,$AB,$2C,$EE,$05,$86,$04,$1E,$03,$06,$02,$26,$00,$02,$03,$04 ; $3C9E
+        DB $05,$06,$07,$09,$0A,$01,$02,$03,$04,$05,$06,$07,$08,$01,$01,$02 ; $3CAE
+        DB $03,$04,$05,$06,$07,$01,$01,$02,$02,$03,$03,$04,$04,$01,$01,$01 ; $3CBE
+        DB $01,$01,$02,$02,$02,$20,$2E,$07,$D8,$2C,$01,$06,$3F,$3F,$FF,$FF ; $3CCE
+        DB $3F,$3F,$1E,$01,$18,$0A,$1E,$02,$18,$06,$1E,$03,$18,$02,$1E,$04 ; $3CDE
+        DB $3A,$26,$4F,$BB,$C0,$CB,$60,$C8,$3A,$12,$4F,$CB,$67,$C0,$FD,$21 ; $3CEE
+        DB $60,$4E,$FD,$CB,$00,$66,$C0,$DD,$21,$77,$4E,$06,$08,$11,$0A,$00 ; $3CFE
+        DB $DD,$CB,$00,$7E,$28,$05,$DD,$19,$10,$F6,$C9,$FD,$CB,$00,$6E,$C0 ; $3D0E
+        DB $21,$42,$4F,$CB,$CE,$FD,$7E,$0A,$F6,$80,$DD,$77,$00,$E6,$07,$FF ; $3D1E
+        DB $5B,$40,$2D,$7B,$FD,$86,$05,$DD,$77,$01,$7A,$FD,$86,$09,$DD,$77 ; $3D2E
+        DB $02,$C9,$03,$FC,$0A,$FC,$0A,$03,$0A,$0A,$03,$0A,$FD,$0A,$FC,$03 ; $3D3E
+        DB $FC,$FC,$21,$77,$4E,$06,$08,$CD,$6E,$2D,$11,$0A,$00,$19,$10,$F7 ; $3D4E
+        DB $C9,$21,$7A,$4E,$06,$08,$CD,$C2,$2D,$11,$0A,$00,$19,$10,$F7,$C9 ; $3D5E
+        DB $7E,$E6,$E0,$FE,$80,$C0,$E5,$7E,$E6,$07,$5F,$16,$00,$E5,$21,$B2 ; $3D6E
+        DB $2D,$19,$19,$5E,$23,$56,$E1,$23,$7E,$83,$FE,$A0,$30,$22,$77,$5F ; $3D7E
+        DB $23,$7E,$82,$FE,$08,$38,$19,$FE,$5B,$30,$15,$77,$57,$23,$E5,$CB ; $3D8E
+        DB $66,$20,$03,$23,$23,$23,$CD,$F8,$24,$E1,$CB,$EE,$CB,$FE,$E1,$C9 ; $3D9E
+        DB $E1,$CB,$F6,$C9,$00,$FE,$02,$FE,$02,$00,$02,$02,$00,$02,$FE,$02 ; $3DAE
+        DB $FE,$00,$FE,$FE,$CB,$7E,$C8,$CB,$BE,$E5,$CB,$76,$CB,$B6,$C4,$EA ; $3DBE
+        DB $2D,$E1,$CB,$6E,$C8,$7E,$EE,$70,$77,$E5,$DB,$08,$CD,$EA,$2D,$E1 ; $3DCE
+        DB $DB,$08,$A7,$C8,$E5,$DD,$E1,$DD,$CB,$FD,$EE,$C9,$CB,$66,$11,$03 ; $3DDE
+        DB $00,$28,$01,$19,$23,$7E,$D3,$0C,$23,$5E,$23,$56,$EB,$36,$80,$C9 ; $3DEE
+        DB $FD,$21,$77,$4E,$06,$08,$C5,$CD,$11,$2E,$C1,$11,$0A,$00,$FD,$19 ; $3DFE
+        DB $10,$F4,$C9,$FD,$46,$00,$CB,$78,$C8,$FD,$CB,$03,$7E,$C0,$CB,$70 ; $3E0E
+        DB $20,$28,$CB,$68,$C8,$FD,$7E,$01,$FE,$98,$38,$27,$21,$12,$4F,$CB ; $3E1E
+        DB $6E,$20,$17,$FD,$7E,$02,$D6,$2F,$FE,$02,$30,$0E,$CB,$EE,$21,$41 ; $3E2E
+        DB $4F,$CB,$DE,$21,$D3,$2C,$F3,$CD,$D9,$2E,$FD,$36,$00,$00,$FD,$CB ; $3E3E
+        DB $03,$FE,$C9,$CD,$FD,$21,$CD,$6E,$2E,$CD,$C5,$23,$CD,$6E,$2E,$CD ; $3E4E
+        DB $80,$26,$CD,$6E,$2E,$CD,$24,$29,$CD,$6E,$2E,$FD,$CB,$00,$AE,$C9 ; $3E5E
+        DB $DD,$CB,$00,$7E,$C8,$18,$19,$FD,$21,$77,$4E,$D9,$06,$08,$11,$0A ; $3E6E
+        DB $00,$D9,$CD,$89,$2E,$D9,$FD,$19,$10,$F7,$C9,$FD,$CB,$00,$7E,$C8 ; $3E7E
+        DB $79,$FD,$96,$01,$84,$BD,$D0,$78,$FD,$96,$02,$82,$BB,$D0,$FD,$CB ; $3E8E
+        DB $00,$F6,$DD,$CB,$00,$EE,$C9,$7E,$A7,$CA,$AC,$2E,$35,$C9,$23,$CB ; $3E9E
+        DB $7E,$C8,$CB,$BE,$E5,$CB,$76,$CB,$B6,$C4,$D0,$2E,$E1,$CB,$6E,$C8 ; $3EAE
+        DB $7E,$EE,$70,$77,$E5,$DB,$08,$CD,$D0,$2E,$E1,$DB,$08,$A7,$C8,$CB ; $3EBE
+        DB $DE,$C9,$CB,$66,$11,$05,$00,$28,$01,$19,$23,$7E,$D3,$0C,$23,$5E ; $3ECE
+        DB $23,$56,$D5,$23,$5E,$23,$56,$E1,$1A,$08,$1A,$13,$D6,$28,$ED,$44 ; $3EDE
+        DB $4F,$1A,$13,$D9,$47,$D9,$08,$47,$08,$1A,$13,$77,$23,$10,$FA,$70 ; $3EEE
+        DB $09,$D9,$10,$F1,$C9,$3E,$01,$32,$D8,$4F,$DD,$21,$FC,$4E,$DD,$7E ; $3EFE
+        DB $00,$47,$E6,$C0,$FE,$80,$C0,$78,$1F,$1F,$E6,$03,$FF,$5D,$A6,$2F ; $3F0E
+        DB $47,$FD,$21,$60,$4E,$DD,$7E,$03,$FD,$96,$05,$1E,$00,$30,$07,$80 ; $3F1E
+        DB $38,$04,$CB,$C3,$ED,$44,$57,$FE,$16,$30,$02,$CB,$D3,$DD,$7E,$04 ; $3F2E
+        DB $FD,$96,$09,$30,$07,$80,$38,$04,$CB,$CB,$ED,$44,$FE,$16,$30,$02 ; $3F3E
+        DB $CB,$DB,$08,$0E,$80,$7B,$E6,$0C,$FE,$0C,$20,$02,$CB,$E9,$08,$CB ; $3F4E
+        DB $38,$BA,$38,$1F,$CB,$E1,$DD,$7E,$04,$CB,$4B,$28,$06,$80,$80,$C6 ; $3F5E
+        DB $02,$18,$08,$D6,$0A,$CB,$69,$28,$02,$D6,$08,$57,$DD,$7E,$03,$80 ; $3F6E
+        DB $5F,$18,$1B,$DD,$7E,$03,$CB,$43,$28,$06,$80,$80,$C6,$06,$18,$08 ; $3F7E
+        DB $D6,$0E,$CB,$69,$28,$02,$D6,$08,$5F,$DD,$7E,$04,$80,$57,$21,$0D ; $3F8E
+        DB $4F,$E5,$CD,$F8,$24,$E1,$71,$C9,$02,$04,$06,$08,$7E,$E6,$07,$CA ; $3F9E
+        DB $B1,$2F,$34,$CB,$5E,$CB,$9E,$20,$15,$CB,$7E,$C8,$7E,$EE,$81,$77 ; $3FAE
+        DB $DB,$08,$E5,$CD,$CC,$2F,$E1,$DB,$08,$A7,$C8,$CB,$F6,$C9,$CB,$66 ; $3FBE
+        DB $28,$15,$11,$0E,$30,$CB,$6E,$3E,$08,$28,$02,$3E,$10,$D9,$47,$D9 ; $3FCE
+        DB $0E,$27,$3E,$01,$C3,$F8,$2F,$11,$06,$30,$CB,$6E,$0E,$26,$3E,$02 ; $3FDE
+        DB $28,$04,$0E,$24,$3E,$04,$D9,$06,$02,$D9,$08,$23,$7E,$D3,$0C,$23 ; $3FEE
+        DB $7E,$23 ; $3FFE

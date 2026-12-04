@@ -1,4 +1,4 @@
-# build.ps1 - v20261204-0001
+# build.ps1 - v20261204-0004
 param([string]$Target = '')
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
@@ -14,18 +14,26 @@ if ($Target) {
     $targets = @($Target)
 } else { $targets = @($sets.Keys) }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zmac = if ($env:ZMAC) { $env:ZMAC } elseif (Test-Path "$PSScriptRoot/tools/zmac.exe") { "$PSScriptRoot/tools/zmac.exe" } else { 'zmac' }
+if (!(Test-Path "$PSScriptRoot/HVGLIB.H")) { throw 'Missing HVGLIB.H' }
+
 foreach ($name in $targets) {
     $member,$expected = $sets[$name]
     $out = Join-Path $PSScriptRoot "build/$name"
     New-Item -ItemType Directory -Force -Path $out | Out-Null
     $image = Join-Path $out $member
     $listing = Join-Path $out "$name.lst"
-    $archive = Join-Path $out "$name.zip"
-    foreach ($file in @($image,$listing,$archive)) {
+    $archive = Join-Path $PSScriptRoot "roms/$name.zip"
+    $rom = Join-Path $PSScriptRoot "roms/$member"
+    Write-Host "Solar Conqueror original ROM build - $name"
+    Write-Host "[1/4] Prepare output"
+    foreach ($file in @($image,$listing,$archive,$rom)) {
         if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
     }
-    & "$PSScriptRoot/tools/zmac.exe" -o $image -x $listing "$PSScriptRoot/src/$name/$name.asm"
+    Write-Host "[2/4] Assemble native Z80 source (zmac v1.3)"
+    & $zmac -o $image -x $listing "$PSScriptRoot/src/$name/$name.asm"
     if ($LASTEXITCODE -ne 0) { throw "zmac failed: $name" }
+    Write-Host "[3/4] Verify against untouched original cartridge"
     $zip = [IO.Compression.ZipFile]::OpenRead("$PSScriptRoot/roms/original/$name.zip")
     try {
         $entry = $zip.GetEntry($member)
@@ -38,12 +46,15 @@ foreach ($name in $targets) {
             $mem.Dispose()
         } finally { $stream.Dispose() }
     } finally { $zip.Dispose() }
+    [IO.File]::WriteAllBytes((Join-Path $out "original.bin"),$original)
     $rebuilt = [IO.File]::ReadAllBytes($image)
     if ($rebuilt.Length -ne 8192 -or $original.Length -ne 8192) { throw "ROM size mismatch" }
     for ($i=0; $i -lt 8192; $i++) {
         if ($original[$i] -ne $rebuilt[$i]) { throw ('Byte mismatch at ${0:X4}' -f (8192+$i)) }
     }
     if ((Get-FileHash -LiteralPath $image -Algorithm SHA1).Hash -ne $expected) { throw 'SHA-1 mismatch' }
+    Write-Host "[4/4] Package MAME cartridge ROM set"
+    Copy-Item -LiteralPath $image -Destination $rom
     Compress-Archive -LiteralPath $image -DestinationPath $archive
-    Write-Host "PASS: $name - all 8192 bytes match"
+    Write-Host "PASS: original 8192-byte cartridge image, roms/$name.zip"
 }

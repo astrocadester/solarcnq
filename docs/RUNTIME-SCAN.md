@@ -1,6 +1,6 @@
 # Solar Conqueror Runtime Scan
 
-Revision: v20261204-0003
+Revision: v20261204-0004
 
 All four ROM images were decompressed and CRC32-verified. Each is 8192 bytes at $2000–$3FFF.
 
@@ -74,3 +74,86 @@ Shared RAM: $4F44 current stream pointer; $4F46 saved stream pointer; $4F48 play
 Control bit 7 enables the record; bit 0 selects negative step; bit 1 toggles direction at a boundary; bit 2 holds the main countdown at 2 on each active tick (setup initially writes $FF); bit 3 increments step at a boundary; bit 4 selects a refresh-register-derived value rather than the accumulator path. The random reduction loop uses upper minus lower as divisor; its normal operation requires a nonzero range. These are static instruction semantics, not measured audio or timing.
 
 Earlier prototype command handlers are now native assembly too. Their end/reset paths differ in when modulators and hardware are cleared; preserve those differences. User verified v20261204-0002 at commit 5a90ce8: all four native zmac builds matched all 32768 original bytes. The new revision needs the same independent check.
+
+## Sound event records and streams
+
+User-executed Linux build at acd7eff (v20261204-0003) passed all four native assembly and byte comparisons (32,768 bytes).
+
+All revisions select from three banks of eight pending event bits. Each record contains a priority byte and little-endian stream pointer. The selector clears the pending bank, scans bits from low to high, saves the current stream pointer when priority equals 1, rejects lower priorities, and rejects equal priorities while the auxiliary countdown is nonzero. Accepted records install priority and stream pointer and clear both countdowns. The scheduler resumes when the main countdown reaches zero. Event names await call-site analysis.
+
+| ROM | Event records | Selector | Unique entry addresses | Classified commands | Register images |
+|---|---|---|---:|---:|---:|
+| solarcnqp | $314C–$3193 | $3409 | 14 | 126 | 0 |
+| solarcnqp28 | $3510–$3557 | $3699 | 12 | 57 | 11 |
+| solarcnqp39 | $3DEE–$3E35 | $3E3F | 14 | 138 | 15 |
+| solarcnq | $3DEE–$3E35 | $3E3F | 14 | 138 | 15 |
+
+Static stream paths (yield is treated as eventual continuation, not immediate execution):
+
+### solarcnqp
+
+- $3194: end, 9 commands
+- $31A5: end, 1 commands
+- $31B7: end, 1 commands
+- $31E1: loop, 18 commands
+- $31F6: loop, 10 commands
+- $320B: end, 19 commands
+- $3220: end, 11 commands
+- $3235: end, 13 commands
+- $324E: end, 15 commands
+- $326B: end, 10 commands
+- $327E: end, 11 commands
+- $3298: end, 20 commands
+- $32AF: end, 11 commands
+- $32C9: end, 11 commands
+
+### solarcnqp28
+
+- $3558: end, 3 commands
+- $3582: loop, 8 commands
+- $358E: loop, 5 commands
+- $359A: end, 5 commands
+- $35A9: unresolved, 4 commands
+- $35ED: end, 6 commands
+- $35F9: end, 8 commands
+- $3609: end, 10 commands
+- $361D: end, 4 commands
+- $3645: end, 8 commands
+- $3651: end, 5 commands
+- $3660: end, 5 commands
+
+### solarcnqp39
+
+- $383F: end, 7 commands
+- $3860: end, 11 commands
+- $3887: loop, 5 commands
+- $389F: end, 8 commands
+- $38BF: end, 7 commands
+- $38D0: end, 19 commands
+- $38FB: end, 6 commands
+- $390D: end, 8 commands
+- $392D: end, 7 commands
+- $3946: end, 7 commands
+- $395F: end, 15 commands
+- $3998: end, 7 commands
+- $39B1: end, 8 commands
+- $39D9: end, 23 commands
+
+### solarcnq
+
+- $383F: end, 7 commands
+- $3860: end, 11 commands
+- $3887: loop, 5 commands
+- $389F: end, 8 commands
+- $38BF: end, 7 commands
+- $38D0: end, 19 commands
+- $38FB: end, 6 commands
+- $390D: end, 8 commands
+- $392D: end, 7 commands
+- $3946: end, 7 commands
+- $395F: end, 15 commands
+- $3998: end, 7 commands
+- $39B1: end, 8 commands
+- $39D9: end, 23 commands
+
+The first prototype has two immediate END entry bytes followed by other material; their meaning is unresolved. Prototype 28 has an unresolved path at $35A9 that reaches bytes also referenced as a register image. These paths remain unclassified rather than inventing an operand format. Earlier prototype sound behavior needs tracing. The new source has not yet undergone native assembly comparison.

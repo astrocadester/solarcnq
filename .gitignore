@@ -1,1 +1,3 @@
-build/
+/build/
+/roms/*.bin
+/roms/*.zip

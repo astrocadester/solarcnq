@@ -1,11 +1,50 @@
-; solarcnq.asm - v20261204-0003
-; Solar Conqueror - Bally Astrocade Z80 cartridge.
-; Original ROM SHA-1: 3185285687a1b4f643329bea94cba398e1b3ed4b
-; Initial source: cartridge vectors and confirmed sound dispatch.
-; Unclassified regions remain explicit bytes pending RE.
-; zmac v1.3; no changes to original cartridge bytes intended.
+;*******************************************************************************
+; SOLAR CONQUEROR — BALLY ASTROCADE PRODUCTION CARTRIDGE
+;*******************************************************************************
+; Hardware   : Bally Astrocade, Z80, 8 KB cartridge at $2000–$3FFF
+; Interpreter: Indexed sound commands; dispatcher $3EA5
+; Original   : scnquer.bin — SHA-1 3185285687a1b4f643329bea94cba398e1b3ed4b
+; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
+; Revision   : v20261204-0004
+;
+; Native Z80 instructions, named routines, sound command records and ROM data.
+; Unclassified byte records retain original addresses for further RE.
+;*******************************************************************************
+        INCLUDE "HVGLIB.H"
+
+; Original sound RAM addresses; no storage allocated.
+RAM_SOUND_EVENTS_HIGH             EQU $4F42
+RAM_SOUND_STREAM                  EQU $4F44
+RAM_SOUND_SAVED_STREAM            EQU $4F46
+RAM_SOUND_PRIORITY                EQU $4F48
+RAM_SOUND_AUX_COUNTDOWN           EQU $4F49
+RAM_SOUND_COUNTDOWN               EQU $4F4A
+RAM_SOUND_MODULATOR_1             EQU $4F4B
+RAM_SOUND_MODULATOR_2             EQU $4F53
+
+; Sound command vocabulary for this cartridge revision.
+SND_PORT_10                       EQU $00
+SND_PORT_11                       EQU $01
+SND_PORT_12                       EQU $02
+SND_PORT_13                       EQU $03
+SND_PORT_14                       EQU $04
+SND_PORT_15                       EQU $05
+SND_PORT_16                       EQU $06
+SND_PORT_17                       EQU $07
+SND_WRITE_BLOCK                   EQU $08
+SND_CLEAR_PORTS                   EQU $09
+SND_MODULATOR_1                   EQU $0A
+SND_MODULATOR_2                   EQU $0B
+SND_AUX_COUNTDOWN                 EQU $0C
+SND_YIELD                         EQU $0D
+SND_END                           EQU $0E
+SND_JUMP                          EQU $0F
 
         ORG $2000
+
+; ===========================================================================
+; Cartridge startup metadata and restart vectors
+; ===========================================================================
 
 CART_HEADER:
         DB $55,$18,$02,$C1,$20,$20,$20
@@ -410,113 +449,465 @@ UNCLASSIFIED_2019:
         DB $C3,$0F,$38,$11,$1D,$38,$CB,$6E,$0E,$26,$3E,$02,$28,$04,$0E,$24 ; $37F9
         DB $3E,$04,$D9,$06,$02,$D9,$08,$23,$7E,$D3,$0C,$23,$7E,$23,$66,$6F ; $3809
         DB $D9,$C3,$E5,$36,$A0,$A2,$0A,$08,$0A,$08,$A0,$A2,$20,$20,$80,$80 ; $3819
-        DB $20,$20,$80,$20,$20,$20,$80,$80,$20,$20,$80,$20,$51,$53,$40,$88 ; $3829
-        DB $28,$88,$60,$50,$40,$20,$09,$08,$37,$38,$0A,$81,$01,$20,$40,$01 ; $3839
-        DB $10,$0C,$06,$0D,$20,$09,$0E,$50,$AA,$38,$00,$20,$80,$FF,$29,$20 ; $3849
-        DB $88,$28,$08,$50,$40,$30,$20,$09,$08,$50,$38,$0A,$81,$01,$00,$50 ; $3859
-        DB $0A,$17,$0C,$08,$0D,$08,$08,$58,$38,$0A,$82,$01,$08,$20,$02,$10 ; $3869
-        DB $0C,$04,$0D,$70,$09,$0E,$20,$44,$24,$8C,$70,$50,$30,$50,$09,$08 ; $3879
-        DB $7F,$38,$0A,$86,$04,$38,$50,$01,$10,$0D,$60,$0F,$87,$38,$00,$DD ; $3889
-        DB $3D,$00,$14,$10,$08,$50,$09,$08,$97,$38,$0A,$90,$02,$30,$70,$01 ; $3899
-        DB $10,$0B,$80,$01,$00,$70,$01,$17,$0D,$70,$09,$0D,$FF,$0E,$08,$99 ; $38A9
-        DB $39,$00,$10,$70,$E0,$08,$09,$08,$B7,$38,$0A,$80,$01,$09,$20,$01 ; $38B9
-        DB $17,$0C,$04,$0D,$17,$09,$0E,$09,$00,$1A,$01,$BD,$02,$5E,$06,$FF ; $38C9
-        DB $0D,$20,$06,$00,$0D,$01,$06,$FF,$0D,$10,$06,$00,$0D,$01,$06,$FF ; $38D9
-        DB $0D,$10,$01,$8D,$02,$46,$0D,$40,$09,$0E,$20,$88,$18,$00,$89,$87 ; $38E9
-        DB $85,$20,$09,$08,$F3,$38,$0C,$06,$0D,$0C,$09,$0E,$00,$DD,$1D,$00 ; $38F9
-        DB $55,$44,$33,$30,$09,$08,$05,$39,$0A,$90,$02,$20,$40,$01,$10,$0B ; $3909
-        DB $80,$02,$00,$40,$01,$17,$0C,$20,$0D,$40,$09,$0E,$00,$88,$08,$4C ; $3919
-        DB $50,$48,$40,$14,$09,$08,$25,$39,$0A,$80,$04,$14,$34,$04,$10,$0C ; $3929
-        DB $06,$0D,$20,$09,$0E,$04,$00,$3F,$00,$30,$00,$00,$08,$09,$08,$3E ; $3939
-        DB $39,$0A,$81,$02,$10,$50,$06,$13,$0C,$04,$0D,$08,$09,$0E,$80,$99 ; $3949
-        DB $29,$00,$80,$60,$40,$80,$09,$08,$57,$39,$0A,$81,$05,$20,$80,$01 ; $3959
-        DB $10,$0D,$C0,$0D,$C0,$0D,$3C,$05,$3F,$06,$FF,$00,$24,$0A,$90,$01 ; $3969
-        DB $1C,$28,$01,$17,$0D,$96,$0B,$94,$01,$04,$40,$01,$13,$0A,$86,$01 ; $3979
-        DB $00,$50,$01,$17,$0D,$40,$0E,$20,$66,$39,$00,$42,$3D,$38,$20,$09 ; $3989
-        DB $08,$90,$39,$0A,$80,$01,$20,$40,$02,$10,$0C,$02,$0D,$10,$09,$0E ; $3999
-        DB $20,$88,$28,$00,$8D,$50,$18,$20,$09,$08,$A9,$39,$0A,$80,$01,$20 ; $39A9
-        DB $40,$02,$10,$0B,$80,$01,$20,$A0,$08,$17,$0C,$06,$0D,$10,$09,$0E ; $39B9
-        DB $00,$EE,$0E,$00,$7E,$5E,$4A,$1A,$00,$EE,$0E,$00,$A8,$46,$3E,$1A ; $39C9
-        DB $09,$08,$C9,$39,$0D,$20,$01,$46,$02,$70,$03,$8D,$0D,$20,$01,$3E ; $39D9
-        DB $02,$5E,$03,$96,$0D,$30,$06,$00,$05,$00,$0D,$01,$08,$D1,$39,$0D ; $39E9
-        DB $08,$01,$2E,$02,$4A,$03,$BD,$0D,$60,$09,$0D,$FF,$0E,$FF,$03,$04 ; $39F9
-        DB $00,$3F,$20,$97,$D5,$83,$9F,$55,$88,$00,$3F,$0C,$03,$04,$00,$2A ; $3A09
-        DB $08,$97,$F5,$8C,$97,$D5,$81,$00,$2A,$30,$03,$04,$00,$15,$03,$95 ; $3A19
-        DB $FD,$A0,$95,$7D,$B0,$00,$15,$02,$02,$04,$30,$FC,$8F,$57,$13,$EB ; $3A29
-        DB $2C,$FC,$02,$04,$83,$C0,$3D,$30,$04,$B0,$E3,$C0,$01,$04,$C8,$30 ; $3A39
-        DB $1B,$0C,$01,$03,$80,$00,$C0,$02,$07,$00,$FC,$03,$68,$0D,$BC,$56 ; $3A49
-        DB $C0,$0D,$BC,$03,$68,$00,$FC,$02,$07,$FC,$00,$A7,$00,$F9,$C0,$0E ; $3A59
-        DB $54,$F9,$C0,$A7,$00,$FC,$00,$02,$07,$EC,$EC,$EC,$EC,$DB,$9C,$36 ; $3A69
-        DB $70,$0D,$C0,$01,$00,$01,$00,$02,$07,$40,$00,$13,$F0,$09,$6C,$34 ; $3A79
-        DB $F8,$37,$30,$3B,$C0,$0E,$00,$02,$07,$00,$04,$3F,$10,$E5,$80,$BC ; $3A89
-        DB $70,$33,$70,$0F,$B0,$02,$C0,$02,$07,$0E,$00,$3B,$C0,$37,$30,$34 ; $3A99
-        DB $F8,$09,$6C,$13,$F0,$40,$00,$02,$07,$02,$C0,$0F,$B0,$33,$70,$BC ; $3AA9
-        DB $70,$E5,$80,$3F,$10,$00,$04,$01,$04,$0B,$07,$07,$0B,$01,$04,$0E ; $3AB9
-        DB $06,$06,$0E,$02,$04,$F0,$A0,$C5,$20,$C5,$20,$F0,$A0,$02,$06,$A8 ; $3AC9
-        DB $3F,$A8,$3F,$A1,$4F,$A1,$4F,$A8,$3F,$A8,$3F,$02,$06,$FC,$2A,$FC ; $3AD9
-        DB $2A,$F1,$4A,$F1,$4A,$FC,$2A,$FC,$2A,$02,$06,$02,$C0,$02,$C0,$01 ; $3AE9
-        DB $C0,$01,$C0,$02,$C0,$02,$C0,$02,$06,$03,$80,$03,$80,$01,$80,$01 ; $3AF9
-        DB $80,$03,$80,$03,$80,$01,$04,$AF,$97,$97,$AF,$01,$04,$FA,$D6,$D6 ; $3B09
-        DB $FA,$01,$04,$2C,$1C,$1C,$2C,$01,$04,$38,$18,$18,$38,$01,$02,$B0 ; $3B19
-        DB $70,$01,$02,$60,$F0,$01,$02,$D0,$E0,$01,$02,$F0,$90,$02,$08,$2A ; $3B29
-        DB $A8,$20,$08,$C8,$10,$10,$81,$02,$08,$C4,$30,$30,$0C,$3F,$FC,$02 ; $3B39
-        DB $06,$20,$28,$C9,$18,$00,$01,$92,$03,$34,$F0,$3F,$0C,$01,$04,$88 ; $3B49
-        DB $10,$43,$3C,$03,$0A,$00,$DC,$00,$03,$CF,$00,$0F,$F3,$C0,$3E,$1D ; $3B59
-        DB $00,$FE,$FC,$00,$FB,$D0,$00,$FA,$FC,$00,$3E,$91,$00,$0F,$EC,$00 ; $3B69
-        DB $00,$F0,$00,$03,$0A,$00,$00,$00,$03,$00,$00,$0F,$03,$C0,$3C,$CD ; $3B79
-        DB $F0,$E1,$DF,$30,$EB,$3C,$B0,$FA,$A6,$C0,$3E,$BF,$00,$0F,$F0,$00 ; $3B89
-        DB $03,$00,$00,$03,$09,$00,$00,$00,$00,$DC,$00,$03,$CF,$C0,$00,$76 ; $3B99
-        DB $70,$00,$5E,$F0,$03,$3A,$B0,$36,$6B,$C0,$08,$FB,$00,$02,$FC,$00 ; $3BA9
-        DB $03,$08,$00,$00,$00,$03,$BC,$00,$0E,$AB,$00,$3D,$BA,$C0,$37,$CE ; $3BB9
-        DB $C0,$F1,$74,$80,$3C,$0F,$C0,$00,$03,$00,$01,$04,$F4,$B8,$1F,$2C ; $3BC9
-        DB $01,$04,$0C,$53,$BE,$20,$01,$04,$38,$F7,$1C,$3B,$01,$04,$0C,$B6 ; $3BD9
-        DB $1C,$BC,$02,$05,$12,$00,$3B,$40,$EE,$00,$1B,$40,$04,$00,$02,$07 ; $3BE9
-        DB $24,$80,$06,$C4,$47,$20,$20,$38,$CC,$E0,$19,$84,$04,$C0,$03,$0A ; $3BF9
-        DB $02,$20,$00,$0C,$CC,$80,$21,$03,$00,$04,$00,$90,$80,$00,$40,$20 ; $3C09
-        DB $00,$30,$70,$00,$20,$10,$00,$80,$38,$E4,$40,$02,$32,$00,$01,$04 ; $3C19
-        DB $0C,$11,$6C,$07,$01,$04,$00,$00,$0B,$06,$02,$05,$01,$00,$E0,$C0 ; $3C29
-        DB $40,$40,$C2,$C0,$04,$00,$02,$04,$04,$00,$03,$00,$08,$40,$30,$00 ; $3C39
-        DB $01,$04,$00,$08,$11,$0C,$01,$03,$00,$03,$04,$02,$06,$00,$30,$03 ; $3C49
-        DB $70,$28,$40,$AD,$F0,$0B,$40,$00,$70,$02,$06,$08,$00,$0A,$00,$2E ; $3C59
-        DB $00,$34,$C0,$5D,$40,$CC,$F0,$02,$06,$D0,$00,$1E,$00,$F7,$A0,$12 ; $3C69
-        DB $80,$DC,$00,$C0,$00,$02,$06,$F3,$30,$17,$50,$31,$C0,$0B,$80,$0A ; $3C79
-        DB $00,$02,$00,$02,$08,$03,$B0,$3F,$DC,$EC,$BC,$F0,$33,$E8,$07,$F9 ; $3C89
-        DB $DF,$3E,$7C,$0F,$C0,$02,$08,$00,$F0,$0D,$CC,$3C,$DF,$E8,$07,$EC ; $3C99
-        DB $1B,$EA,$EC,$3B,$F0,$0C,$00,$02,$07,$00,$00,$03,$F0,$3D,$F8,$C4 ; $3CA9
-        DB $33,$EC,$0A,$3A,$2C,$0B,$F0,$02,$07,$00,$00,$0A,$B0,$3D,$28,$34 ; $3CB9
-        DB $08,$F0,$2C,$37,$F0,$0F,$40,$02,$05,$36,$00,$A2,$C0,$4C,$40,$E2 ; $3CC9
-        DB $80,$27,$00,$02,$05,$2D,$00,$44,$80,$D5,$C0,$84,$40,$1E,$00,$02 ; $3CD9
-        DB $07,$01,$00,$01,$00,$0D,$C0,$36,$70,$DB,$9C,$EC,$EC,$EC,$EC,$02 ; $3CE9
-        DB $05,$1B,$00,$CC,$40,$B7,$80,$4C,$C0,$39,$00,$02,$04,$A0,$F0,$85 ; $3CF9
-        DB $30,$85,$30,$A0,$F0,$FF,$FF,$FF,$FF,$01,$55,$54,$00,$01,$AA,$A4 ; $3D09
-        DB $00,$05,$AA,$A5,$00,$16,$AA,$A9,$40,$5A,$BF,$EA,$50,$6A,$BF,$EA ; $3D19
-        DB $90,$6A,$FA,$FA,$90,$6B,$FA,$FE,$90,$6B,$EA,$BE,$90,$6B,$EA,$BE ; $3D29
-        DB $90,$6B,$EA,$BE,$90,$6B,$FA,$FE,$90,$6A,$FA,$FA,$90,$6A,$BF,$EA ; $3D39
-        DB $90,$5A,$BF,$EA,$50,$16,$AA,$A9,$40,$05,$AA,$A5,$00,$01,$AA,$A4 ; $3D49
-        DB $00,$01,$55,$54,$00,$E8,$3C,$90,$3A,$60,$3A,$B0,$3A,$70,$3A,$A0 ; $3D59
-        DB $3A,$50,$3A,$80,$3A,$27,$3C,$EB,$3B,$F7,$3B,$07,$3C,$F7,$3B,$EB ; $3D69
-        DB $3B,$27,$3C,$2D,$3C,$D3,$3B,$54,$3C,$8C,$3C,$5C,$3B,$D9,$3B,$62 ; $3D79
-        DB $3C,$9E,$3C,$7C,$3B,$DF,$3B,$70,$3C,$B0,$3C,$9C,$3B,$E5,$3B,$7E ; $3D89
-        DB $3C,$C0,$3C,$B9,$3B,$F7,$3B,$EB,$3B,$27,$3C,$2D,$3C,$07,$3A,$15 ; $3D99
-        DB $3A,$23,$3A,$15,$3A,$31,$3A,$3B,$3A,$45,$3A,$4B,$3A,$F8,$3C,$D0 ; $3DA9
-        DB $3C,$DC,$3C,$D0,$3C,$33,$3C,$3F,$3C,$49,$3C,$4F,$3C,$26,$3B,$2E ; $3DB9
-        DB $3B,$2A,$3B,$32,$3B,$0E,$3B,$1A,$3B,$14,$3B,$20,$3B,$04,$3D,$C0 ; $3DC9
-        DB $3A,$CC,$3A,$C6,$3A,$D6,$3A,$F2,$3A,$E4,$3A,$00,$3B,$36,$3B,$48 ; $3DD9
-        DB $3B,$56,$3B,$2D,$3C,$01,$87,$38,$01,$87,$38,$03,$9F,$38,$02,$3F ; $3DE9
-        DB $38,$02,$BF,$38,$03,$D0,$38,$02,$FB,$38,$02,$3F,$38,$04,$0D,$39 ; $3DF9
-        DB $02,$2D,$39,$02,$46,$39,$02,$BF,$38,$02,$BF,$38,$03,$D0,$38,$02 ; $3E09
-        DB $3F,$38,$02,$3F,$38,$03,$5F,$39,$02,$98,$39,$02,$60,$38,$02,$BF ; $3E19
-        DB $38,$02,$B1,$39,$03,$D9,$39,$02,$3F,$38,$02,$3F,$38,$C3,$04,$3F ; $3E29
-        DB $C3,$3F,$3E,$C3,$79,$3F,$21,$42,$4F,$11,$1E,$3E,$E5,$CD,$62,$3E ; $3E39
-        DB $E1,$2B,$11,$06,$3E,$E5,$CD,$62,$3E,$E1,$2B,$11,$EE,$3D,$CD,$62 ; $3E49
-        DB $3E,$3A,$4A,$4F,$A7,$C0,$C3,$9C,$3E,$7E,$36,$00,$CB,$3F,$38,$06 ; $3E59
-        DB $13,$13,$13,$20,$F7,$C9,$21,$48,$4F,$E5,$7E,$3D,$20,$06,$2A,$44 ; $3E69
-        DB $4F,$22,$46,$4F,$1A,$23,$E1,$BE,$D8,$20,$06,$3A,$49,$4F,$A7,$C0 ; $3E79
-        DB $7E,$EB,$23,$4E,$23,$46,$ED,$43,$44,$4F,$12,$AF,$32,$4A,$4F,$32 ; $3E89
-        DB $49,$4F,$C9,$3A,$48,$4F,$A7,$C8,$2A,$44,$4F,$EB ; $3E99
+        DB $20,$20,$80,$20,$20,$20,$80,$80,$20,$20,$80,$20,$51,$53 ; $3829
+
+SOUND_REGISTERS_3837:
+        DB $40,$88,$28,$88,$60,$50,$40,$20 ; sound register image
+
+SOUND_STREAM_383F:
+        DB SND_CLEAR_PORTS
+        DB SND_WRITE_BLOCK
+        DW SOUND_REGISTERS_3837
+        DB SND_MODULATOR_1,$81,$01,$20,$40,$01,$10
+        DB SND_AUX_COUNTDOWN,$06
+        DB SND_YIELD,$20
+        DB SND_CLEAR_PORTS
+        DB SND_END
+
+SOUND_REGISTERS_3850:
+        DB $50,$AA,$38,$00,$20,$80,$FF,$29 ; sound register image
+
+SOUND_REGISTERS_3858:
+        DB $20,$88,$28,$08,$50,$40,$30,$20 ; sound register image
+
+SOUND_STREAM_3860:
+        DB SND_CLEAR_PORTS
+        DB SND_WRITE_BLOCK
+        DW SOUND_REGISTERS_3850
+        DB SND_MODULATOR_1,$81,$01,$00,$50,$0A,$17
+        DB SND_AUX_COUNTDOWN,$08
+        DB SND_YIELD,$08
+        DB SND_WRITE_BLOCK
+        DW SOUND_REGISTERS_3858
+        DB SND_MODULATOR_1,$82,$01,$08,$20,$02,$10
+        DB SND_AUX_COUNTDOWN,$04
+        DB SND_YIELD,$70
+        DB SND_CLEAR_PORTS
+        DB SND_END
+
+SOUND_REGISTERS_387F:
+        DB $20,$44,$24,$8C,$70,$50,$30,$50 ; sound register image
+
+SOUND_STREAM_3887:
+        DB SND_CLEAR_PORTS
+        DB SND_WRITE_BLOCK
+        DW SOUND_REGISTERS_387F
+        DB SND_MODULATOR_1,$86,$04,$38,$50,$01,$10
+        DB SND_YIELD,$60
+        DB SND_JUMP
+        DW SOUND_STREAM_3887
+
+SOUND_REGISTERS_3897:
+        DB $00,$DD,$3D,$00,$14,$10,$08,$50 ; sound register image
+
+SOUND_STREAM_389F:
+        DB SND_CLEAR_PORTS
+        DB SND_WRITE_BLOCK
+        DW SOUND_REGISTERS_3897
+        DB SND_MODULATOR_1,$90,$02,$30,$70,$01,$10
+        DB SND_MODULATOR_2,$80,$01,$00,$70,$01,$17
+        DB SND_YIELD,$70
+        DB SND_CLEAR_PORTS
+        DB SND_YIELD,$FF
+        DB SND_END
+
+SOUND_REGISTERS_38B7:
+        DB $08,$99,$39,$00,$10,$70,$E0,$08 ; sound register image
+
+SOUND_STREAM_38BF:
+        DB SND_CLEAR_PORTS
+        DB SND_WRITE_BLOCK
+        DW SOUND_REGISTERS_38B7
+        DB SND_MODULATOR_1,$80,$01,$09,$20,$01,$17
+        DB SND_AUX_COUNTDOWN,$04
+        DB SND_YIELD,$17
+        DB SND_CLEAR_PORTS
+        DB SND_END
+
+SOUND_STREAM_38D0:
+        DB SND_CLEAR_PORTS
+        DB SND_PORT_10,$1A
+        DB SND_PORT_11,$BD
+        DB SND_PORT_12,$5E
+        DB SND_PORT_16,$FF
+        DB SND_YIELD,$20
+        DB SND_PORT_16,$00
+        DB SND_YIELD,$01
+        DB SND_PORT_16,$FF
+        DB SND_YIELD,$10
+        DB SND_PORT_16,$00
+        DB SND_YIELD,$01
+        DB SND_PORT_16,$FF
+        DB SND_YIELD,$10
+        DB SND_PORT_11,$8D
+        DB SND_PORT_12,$46
+        DB SND_YIELD,$40
+        DB SND_CLEAR_PORTS
+        DB SND_END
+
+SOUND_REGISTERS_38F3:
+        DB $20,$88,$18,$00,$89,$87,$85,$20 ; sound register image
+
+SOUND_STREAM_38FB:
+        DB SND_CLEAR_PORTS
+        DB SND_WRITE_BLOCK
+        DW SOUND_REGISTERS_38F3
+        DB SND_AUX_COUNTDOWN,$06
+        DB SND_YIELD,$0C
+        DB SND_CLEAR_PORTS
+        DB SND_END
+
+SOUND_REGISTERS_3905:
+        DB $00,$DD,$1D,$00,$55,$44,$33,$30 ; sound register image
+
+SOUND_STREAM_390D:
+        DB SND_CLEAR_PORTS
+        DB SND_WRITE_BLOCK
+        DW SOUND_REGISTERS_3905
+        DB SND_MODULATOR_1,$90,$02,$20,$40,$01,$10
+        DB SND_MODULATOR_2,$80,$02,$00,$40,$01,$17
+        DB SND_AUX_COUNTDOWN,$20
+        DB SND_YIELD,$40
+        DB SND_CLEAR_PORTS
+        DB SND_END
+
+SOUND_REGISTERS_3925:
+        DB $00,$88,$08,$4C,$50,$48,$40,$14 ; sound register image
+
+SOUND_STREAM_392D:
+        DB SND_CLEAR_PORTS
+        DB SND_WRITE_BLOCK
+        DW SOUND_REGISTERS_3925
+        DB SND_MODULATOR_1,$80,$04,$14,$34,$04,$10
+        DB SND_AUX_COUNTDOWN,$06
+        DB SND_YIELD,$20
+        DB SND_CLEAR_PORTS
+        DB SND_END
+
+SOUND_REGISTERS_393E:
+        DB $04,$00,$3F,$00,$30,$00,$00,$08 ; sound register image
+
+SOUND_STREAM_3946:
+        DB SND_CLEAR_PORTS
+        DB SND_WRITE_BLOCK
+        DW SOUND_REGISTERS_393E
+        DB SND_MODULATOR_1,$81,$02,$10,$50,$06,$13
+        DB SND_AUX_COUNTDOWN,$04
+        DB SND_YIELD,$08
+        DB SND_CLEAR_PORTS
+        DB SND_END
+
+SOUND_REGISTERS_3957:
+        DB $80,$99,$29,$00,$80,$60,$40,$80 ; sound register image
+
+SOUND_STREAM_395F:
+        DB SND_CLEAR_PORTS
+        DB SND_WRITE_BLOCK
+        DW SOUND_REGISTERS_3957
+        DB SND_MODULATOR_1,$81,$05,$20,$80,$01,$10
+        DB SND_YIELD,$C0
+        DB SND_YIELD,$C0
+        DB SND_YIELD,$3C
+        DB SND_PORT_15,$3F
+        DB SND_PORT_16,$FF
+        DB SND_PORT_10,$24
+        DB SND_MODULATOR_1,$90,$01,$1C,$28,$01,$17
+        DB SND_YIELD,$96
+        DB SND_MODULATOR_2,$94,$01,$04,$40,$01,$13
+        DB SND_MODULATOR_1,$86,$01,$00,$50,$01,$17
+        DB SND_YIELD,$40
+        DB SND_END
+
+SOUND_REGISTERS_3990:
+        DB $20,$66,$39,$00,$42,$3D,$38,$20 ; sound register image
+
+SOUND_STREAM_3998:
+        DB SND_CLEAR_PORTS
+        DB SND_WRITE_BLOCK
+        DW SOUND_REGISTERS_3990
+        DB SND_MODULATOR_1,$80,$01,$20,$40,$02,$10
+        DB SND_AUX_COUNTDOWN,$02
+        DB SND_YIELD,$10
+        DB SND_CLEAR_PORTS
+        DB SND_END
+
+SOUND_REGISTERS_39A9:
+        DB $20,$88,$28,$00,$8D,$50,$18,$20 ; sound register image
+
+SOUND_STREAM_39B1:
+        DB SND_CLEAR_PORTS
+        DB SND_WRITE_BLOCK
+        DW SOUND_REGISTERS_39A9
+        DB SND_MODULATOR_1,$80,$01,$20,$40,$02,$10
+        DB SND_MODULATOR_2,$80,$01,$20,$A0,$08,$17
+        DB SND_AUX_COUNTDOWN,$06
+        DB SND_YIELD,$10
+        DB SND_CLEAR_PORTS
+        DB SND_END
+
+SOUND_REGISTERS_39C9:
+        DB $00,$EE,$0E,$00,$7E,$5E,$4A,$1A ; sound register image
+
+SOUND_REGISTERS_39D1:
+        DB $00,$EE,$0E,$00,$A8,$46,$3E,$1A ; sound register image
+
+SOUND_STREAM_39D9:
+        DB SND_CLEAR_PORTS
+        DB SND_WRITE_BLOCK
+        DW SOUND_REGISTERS_39C9
+        DB SND_YIELD,$20
+        DB SND_PORT_11,$46
+        DB SND_PORT_12,$70
+        DB SND_PORT_13,$8D
+        DB SND_YIELD,$20
+        DB SND_PORT_11,$3E
+        DB SND_PORT_12,$5E
+        DB SND_PORT_13,$96
+        DB SND_YIELD,$30
+        DB SND_PORT_16,$00
+        DB SND_PORT_15,$00
+        DB SND_YIELD,$01
+        DB SND_WRITE_BLOCK
+        DW SOUND_REGISTERS_39D1
+        DB SND_YIELD,$08
+        DB SND_PORT_11,$2E
+        DB SND_PORT_12,$4A
+        DB SND_PORT_13,$BD
+        DB SND_YIELD,$60
+        DB SND_CLEAR_PORTS
+        DB SND_YIELD,$FF
+        DB SND_END
+        DB $FF,$03,$04,$00,$3F,$20,$97,$D5,$83,$9F,$55,$88,$00,$3F,$0C,$03 ; $3A06
+        DB $04,$00,$2A,$08,$97,$F5,$8C,$97,$D5,$81,$00,$2A,$30,$03,$04,$00 ; $3A16
+        DB $15,$03,$95,$FD,$A0,$95,$7D,$B0,$00,$15,$02,$02,$04,$30,$FC,$8F ; $3A26
+        DB $57,$13,$EB,$2C,$FC,$02,$04,$83,$C0,$3D,$30,$04,$B0,$E3,$C0,$01 ; $3A36
+        DB $04,$C8,$30,$1B,$0C,$01,$03,$80,$00,$C0,$02,$07,$00,$FC,$03,$68 ; $3A46
+        DB $0D,$BC,$56,$C0,$0D,$BC,$03,$68,$00,$FC,$02,$07,$FC,$00,$A7,$00 ; $3A56
+        DB $F9,$C0,$0E,$54,$F9,$C0,$A7,$00,$FC,$00,$02,$07,$EC,$EC,$EC,$EC ; $3A66
+        DB $DB,$9C,$36,$70,$0D,$C0,$01,$00,$01,$00,$02,$07,$40,$00,$13,$F0 ; $3A76
+        DB $09,$6C,$34,$F8,$37,$30,$3B,$C0,$0E,$00,$02,$07,$00,$04,$3F,$10 ; $3A86
+        DB $E5,$80,$BC,$70,$33,$70,$0F,$B0,$02,$C0,$02,$07,$0E,$00,$3B,$C0 ; $3A96
+        DB $37,$30,$34,$F8,$09,$6C,$13,$F0,$40,$00,$02,$07,$02,$C0,$0F,$B0 ; $3AA6
+        DB $33,$70,$BC,$70,$E5,$80,$3F,$10,$00,$04,$01,$04,$0B,$07,$07,$0B ; $3AB6
+        DB $01,$04,$0E,$06,$06,$0E,$02,$04,$F0,$A0,$C5,$20,$C5,$20,$F0,$A0 ; $3AC6
+        DB $02,$06,$A8,$3F,$A8,$3F,$A1,$4F,$A1,$4F,$A8,$3F,$A8,$3F,$02,$06 ; $3AD6
+        DB $FC,$2A,$FC,$2A,$F1,$4A,$F1,$4A,$FC,$2A,$FC,$2A,$02,$06,$02,$C0 ; $3AE6
+        DB $02,$C0,$01,$C0,$01,$C0,$02,$C0,$02,$C0,$02,$06,$03,$80,$03,$80 ; $3AF6
+        DB $01,$80,$01,$80,$03,$80,$03,$80,$01,$04,$AF,$97,$97,$AF,$01,$04 ; $3B06
+        DB $FA,$D6,$D6,$FA,$01,$04,$2C,$1C,$1C,$2C,$01,$04,$38,$18,$18,$38 ; $3B16
+        DB $01,$02,$B0,$70,$01,$02,$60,$F0,$01,$02,$D0,$E0,$01,$02,$F0,$90 ; $3B26
+        DB $02,$08,$2A,$A8,$20,$08,$C8,$10,$10,$81,$02,$08,$C4,$30,$30,$0C ; $3B36
+        DB $3F,$FC,$02,$06,$20,$28,$C9,$18,$00,$01,$92,$03,$34,$F0,$3F,$0C ; $3B46
+        DB $01,$04,$88,$10,$43,$3C,$03,$0A,$00,$DC,$00,$03,$CF,$00,$0F,$F3 ; $3B56
+        DB $C0,$3E,$1D,$00,$FE,$FC,$00,$FB,$D0,$00,$FA,$FC,$00,$3E,$91,$00 ; $3B66
+        DB $0F,$EC,$00,$00,$F0,$00,$03,$0A,$00,$00,$00,$03,$00,$00,$0F,$03 ; $3B76
+        DB $C0,$3C,$CD,$F0,$E1,$DF,$30,$EB,$3C,$B0,$FA,$A6,$C0,$3E,$BF,$00 ; $3B86
+        DB $0F,$F0,$00,$03,$00,$00,$03,$09,$00,$00,$00,$00,$DC,$00,$03,$CF ; $3B96
+        DB $C0,$00,$76,$70,$00,$5E,$F0,$03,$3A,$B0,$36,$6B,$C0,$08,$FB,$00 ; $3BA6
+        DB $02,$FC,$00,$03,$08,$00,$00,$00,$03,$BC,$00,$0E,$AB,$00,$3D,$BA ; $3BB6
+        DB $C0,$37,$CE,$C0,$F1,$74,$80,$3C,$0F,$C0,$00,$03,$00,$01,$04,$F4 ; $3BC6
+        DB $B8,$1F,$2C,$01,$04,$0C,$53,$BE,$20,$01,$04,$38,$F7,$1C,$3B,$01 ; $3BD6
+        DB $04,$0C,$B6,$1C,$BC,$02,$05,$12,$00,$3B,$40,$EE,$00,$1B,$40,$04 ; $3BE6
+        DB $00,$02,$07,$24,$80,$06,$C4,$47,$20,$20,$38,$CC,$E0,$19,$84,$04 ; $3BF6
+        DB $C0,$03,$0A,$02,$20,$00,$0C,$CC,$80,$21,$03,$00,$04,$00,$90,$80 ; $3C06
+        DB $00,$40,$20,$00,$30,$70,$00,$20,$10,$00,$80,$38,$E4,$40,$02,$32 ; $3C16
+        DB $00,$01,$04,$0C,$11,$6C,$07,$01,$04,$00,$00,$0B,$06,$02,$05,$01 ; $3C26
+        DB $00,$E0,$C0,$40,$40,$C2,$C0,$04,$00,$02,$04,$04,$00,$03,$00,$08 ; $3C36
+        DB $40,$30,$00,$01,$04,$00,$08,$11,$0C,$01,$03,$00,$03,$04,$02,$06 ; $3C46
+        DB $00,$30,$03,$70,$28,$40,$AD,$F0,$0B,$40,$00,$70,$02,$06,$08,$00 ; $3C56
+        DB $0A,$00,$2E,$00,$34,$C0,$5D,$40,$CC,$F0,$02,$06,$D0,$00,$1E,$00 ; $3C66
+        DB $F7,$A0,$12,$80,$DC,$00,$C0,$00,$02,$06,$F3,$30,$17,$50,$31,$C0 ; $3C76
+        DB $0B,$80,$0A,$00,$02,$00,$02,$08,$03,$B0,$3F,$DC,$EC,$BC,$F0,$33 ; $3C86
+        DB $E8,$07,$F9,$DF,$3E,$7C,$0F,$C0,$02,$08,$00,$F0,$0D,$CC,$3C,$DF ; $3C96
+        DB $E8,$07,$EC,$1B,$EA,$EC,$3B,$F0,$0C,$00,$02,$07,$00,$00,$03,$F0 ; $3CA6
+        DB $3D,$F8,$C4,$33,$EC,$0A,$3A,$2C,$0B,$F0,$02,$07,$00,$00,$0A,$B0 ; $3CB6
+        DB $3D,$28,$34,$08,$F0,$2C,$37,$F0,$0F,$40,$02,$05,$36,$00,$A2,$C0 ; $3CC6
+        DB $4C,$40,$E2,$80,$27,$00,$02,$05,$2D,$00,$44,$80,$D5,$C0,$84,$40 ; $3CD6
+        DB $1E,$00,$02,$07,$01,$00,$01,$00,$0D,$C0,$36,$70,$DB,$9C,$EC,$EC ; $3CE6
+        DB $EC,$EC,$02,$05,$1B,$00,$CC,$40,$B7,$80,$4C,$C0,$39,$00,$02,$04 ; $3CF6
+        DB $A0,$F0,$85,$30,$85,$30,$A0,$F0,$FF,$FF,$FF,$FF,$01,$55,$54,$00 ; $3D06
+        DB $01,$AA,$A4,$00,$05,$AA,$A5,$00,$16,$AA,$A9,$40,$5A,$BF,$EA,$50 ; $3D16
+        DB $6A,$BF,$EA,$90,$6A,$FA,$FA,$90,$6B,$FA,$FE,$90,$6B,$EA,$BE,$90 ; $3D26
+        DB $6B,$EA,$BE,$90,$6B,$EA,$BE,$90,$6B,$FA,$FE,$90,$6A,$FA,$FA,$90 ; $3D36
+        DB $6A,$BF,$EA,$90,$5A,$BF,$EA,$50,$16,$AA,$A9,$40,$05,$AA,$A5,$00 ; $3D46
+        DB $01,$AA,$A4,$00,$01,$55,$54,$00,$E8,$3C,$90,$3A,$60,$3A,$B0,$3A ; $3D56
+        DB $70,$3A,$A0,$3A,$50,$3A,$80,$3A,$27,$3C,$EB,$3B,$F7,$3B,$07,$3C ; $3D66
+        DB $F7,$3B,$EB,$3B,$27,$3C,$2D,$3C,$D3,$3B,$54,$3C,$8C,$3C,$5C,$3B ; $3D76
+        DB $D9,$3B,$62,$3C,$9E,$3C,$7C,$3B,$DF,$3B,$70,$3C,$B0,$3C,$9C,$3B ; $3D86
+        DB $E5,$3B,$7E,$3C,$C0,$3C,$B9,$3B,$F7,$3B,$EB,$3B,$27,$3C,$2D,$3C ; $3D96
+        DB $07,$3A,$15,$3A,$23,$3A,$15,$3A,$31,$3A,$3B,$3A,$45,$3A,$4B,$3A ; $3DA6
+        DB $F8,$3C,$D0,$3C,$DC,$3C,$D0,$3C,$33,$3C,$3F,$3C,$49,$3C,$4F,$3C ; $3DB6
+        DB $26,$3B,$2E,$3B,$2A,$3B,$32,$3B,$0E,$3B,$1A,$3B,$14,$3B,$20,$3B ; $3DC6
+        DB $04,$3D,$C0,$3A,$CC,$3A,$C6,$3A,$D6,$3A,$F2,$3A,$E4,$3A,$00,$3B ; $3DD6
+        DB $36,$3B,$48,$3B,$56,$3B,$2D,$3C ; $3DE6
+; Bank 1
+SOUND_EVENT_00:
+        DB $01
+        DW SOUND_STREAM_3887
+SOUND_EVENT_01:
+        DB $01
+        DW SOUND_STREAM_3887
+SOUND_EVENT_02:
+        DB $03
+        DW SOUND_STREAM_389F
+SOUND_EVENT_03:
+        DB $02
+        DW SOUND_STREAM_383F
+SOUND_EVENT_04:
+        DB $02
+        DW SOUND_STREAM_38BF
+SOUND_EVENT_05:
+        DB $03
+        DW SOUND_STREAM_38D0
+SOUND_EVENT_06:
+        DB $02
+        DW SOUND_STREAM_38FB
+SOUND_EVENT_07:
+        DB $02
+        DW SOUND_STREAM_383F
+; Bank 2
+SOUND_EVENT_08:
+        DB $04
+        DW SOUND_STREAM_390D
+SOUND_EVENT_09:
+        DB $02
+        DW SOUND_STREAM_392D
+SOUND_EVENT_10:
+        DB $02
+        DW SOUND_STREAM_3946
+SOUND_EVENT_11:
+        DB $02
+        DW SOUND_STREAM_38BF
+SOUND_EVENT_12:
+        DB $02
+        DW SOUND_STREAM_38BF
+SOUND_EVENT_13:
+        DB $03
+        DW SOUND_STREAM_38D0
+SOUND_EVENT_14:
+        DB $02
+        DW SOUND_STREAM_383F
+SOUND_EVENT_15:
+        DB $02
+        DW SOUND_STREAM_383F
+; Bank 3
+SOUND_EVENT_16:
+        DB $03
+        DW SOUND_STREAM_395F
+SOUND_EVENT_17:
+        DB $02
+        DW SOUND_STREAM_3998
+SOUND_EVENT_18:
+        DB $02
+        DW SOUND_STREAM_3860
+SOUND_EVENT_19:
+        DB $02
+        DW SOUND_STREAM_38BF
+SOUND_EVENT_20:
+        DB $02
+        DW SOUND_STREAM_39B1
+SOUND_EVENT_21:
+        DB $03
+        DW SOUND_STREAM_39D9
+SOUND_EVENT_22:
+        DB $02
+        DW SOUND_STREAM_383F
+SOUND_EVENT_23:
+        DB $02
+        DW SOUND_STREAM_383F
+        DB $C3,$04,$3F,$C3,$3F,$3E,$C3,$79,$3F ; $3E36
+
+; ===========================================================================
+; Select the pending sound event from three eight-bit event banks.
+; ===========================================================================
+
+SOUND_SELECT_EVENT:
+        LD HL,RAM_SOUND_EVENTS_HIGH
+        LD DE,SOUND_EVENT_16
+        PUSH HL
+        CALL SOUND_SCAN_EVENT_BITS
+        POP HL
+        DEC HL
+        LD DE,SOUND_EVENT_08
+        PUSH HL
+        CALL SOUND_SCAN_EVENT_BITS
+        POP HL
+        DEC HL
+        LD DE,SOUND_EVENT_00
+        CALL SOUND_SCAN_EVENT_BITS
+        LD A,(RAM_SOUND_COUNTDOWN)
+        AND A
+        RET NZ
+        JP SOUND_RESUME
+
+; ===========================================================================
+; Scan the lowest pending bit and compare event priority.
+; ===========================================================================
+
+SOUND_SCAN_EVENT_BITS:
+        LD A,(HL)
+        LD (HL),$00
+
+SOUND_SELECT_3E65:
+        SRL A
+        JR C,SOUND_SELECT_3E6F
+        INC DE
+        INC DE
+        INC DE
+        JR NZ,SOUND_SELECT_3E65
+        RET
+
+SOUND_SELECT_3E6F:
+        LD HL,RAM_SOUND_PRIORITY
+        PUSH HL
+        LD A,(HL)
+        DEC A
+        JR NZ,SOUND_SELECT_3E7D
+        LD HL,(RAM_SOUND_STREAM)
+        LD (RAM_SOUND_SAVED_STREAM),HL
+
+SOUND_SELECT_3E7D:
+        LD A,(DE)
+        INC HL
+        POP HL
+        CP (HL)
+        RET C
+        JR NZ,SOUND_SELECT_3E8A
+        LD A,(RAM_SOUND_AUX_COUNTDOWN)
+        AND A
+        RET NZ
+        LD A,(HL)
+
+SOUND_SELECT_3E8A:
+        EX DE,HL
+        INC HL
+        LD C,(HL)
+        INC HL
+        LD B,(HL)
+        LD (RAM_SOUND_STREAM),BC
+        LD (DE),A
+        XOR A
+        LD (RAM_SOUND_COUNTDOWN),A
+        LD (RAM_SOUND_AUX_COUNTDOWN),A
+        RET
+
+; ===========================================================================
+; Resume the current sound stream when playback is active.
+; ===========================================================================
+
+SOUND_RESUME:
+        LD A,(RAM_SOUND_PRIORITY)
+        AND A
+        RET Z
+        LD HL,(RAM_SOUND_STREAM)
+        EX DE,HL
 
 ; Sound command loop: DE is the command-stream pointer.
 ; Push the continuation, fetch the command and index its 16-bit target.
+; ===========================================================================
+; Fetch a sound command through DE and dispatch via its indexed handler.
+; ===========================================================================
+
 SOUND_COMMAND_LOOP:
         LD HL,SOUND_COMMAND_LOOP
         PUSH HL
@@ -581,7 +972,7 @@ SOUND_JUMP_STREAM:
 ; Command $0C: set the auxiliary countdown.
 SOUND_SET_AUX_COUNTDOWN:
         LD A,(DE)
-        LD ($4F49),A
+        LD (RAM_SOUND_AUX_COUNTDOWN),A
         INC DE
         RET
 
@@ -589,33 +980,33 @@ SOUND_SET_AUX_COUNTDOWN:
 SOUND_YIELD:
         POP HL
         LD A,(DE)
-        LD ($4F4A),A
+        LD (RAM_SOUND_COUNTDOWN),A
         INC DE
         EX DE,HL
-        LD ($4F44),HL
+        LD (RAM_SOUND_STREAM),HL
         RET
 
 ; Command $0E: exit the current stream; restore the saved stream if any.
 SOUND_END_STREAM:
         POP HL
-        LD HL,($4F46)
+        LD HL,(RAM_SOUND_SAVED_STREAM)
         LD A,H
         OR L
-        LD ($4F48),A
+        LD (RAM_SOUND_PRIORITY),A
         RET Z
-        LD ($4F44),HL
+        LD (RAM_SOUND_STREAM),HL
         LD A,$01
-        LD ($4F48),A
+        LD (RAM_SOUND_PRIORITY),A
         RET
 
 ; Clear playback state and hardware. Separate native entry.
 SOUND_RESET:
         CALL SOUND_CLEAR_PORTS
-        LD ($4F48),A
-        LD ($4F4A),A
+        LD (RAM_SOUND_PRIORITY),A
+        LD (RAM_SOUND_COUNTDOWN),A
         LD H,A
         LD L,A
-        LD ($4F46),HL
+        LD (RAM_SOUND_SAVED_STREAM),HL
         RET
 
 ; Command $08: output eight bytes from the specified ROM address.
@@ -633,8 +1024,8 @@ SOUND_WRITE_BLOCK:
 ; Command $09: disable modulators and clear eight sound registers.
 SOUND_CLEAR_PORTS:
         XOR A
-        LD ($4F4B),A
-        LD ($4F53),A
+        LD (RAM_SOUND_MODULATOR_1),A
+        LD (RAM_SOUND_MODULATOR_2),A
         LD BC,$0818
 SOUND_CLEAR_LOOP:
         OUT (C),A
@@ -643,17 +1034,17 @@ SOUND_CLEAR_LOOP:
 
 ; Commands $0A/$0B: configure an eight-byte modulator record.
 SOUND_SETUP_MODULATOR_1:
-        LD HL,$4F4B
+        LD HL,RAM_SOUND_MODULATOR_1
         JR SOUND_SETUP_MODULATOR
 
 SOUND_SETUP_MODULATOR_2:
-        LD HL,$4F53
+        LD HL,RAM_SOUND_MODULATOR_2
 SOUND_SETUP_MODULATOR:
         CALL SOUND_COPY_BYTE
         BIT 2,A
         JR Z,SOUND_MODULATOR_CONTINUE
         LD A,$FF
-        LD ($4F4A),A
+        LD (RAM_SOUND_COUNTDOWN),A
 SOUND_MODULATOR_CONTINUE:
         LD (HL),$01
         INC HL
@@ -671,6 +1062,10 @@ SOUND_COPY_BYTE:
         RET
 
 ; Sixteen little-endian sound command handler addresses.
+; ===========================================================================
+; Little-endian native handler addresses indexed by sound command.
+; ===========================================================================
+
 SOUND_COMMAND_TABLE:
         DW SOUND_WRITE_PORT_10 ; command $00
         DW SOUND_WRITE_PORT_11 ; command $01
@@ -691,11 +1086,15 @@ SOUND_COMMAND_TABLE:
 
 ; Periodic sound update and modulator service.
 
+; ===========================================================================
+; Service the playback countdowns and both modulation records.
+; ===========================================================================
+
 SOUND_TICK:
-        LD A,($4F48)
+        LD A,(RAM_SOUND_PRIORITY)
         AND A
         RET Z
-        LD HL,$4F49
+        LD HL,RAM_SOUND_AUX_COUNTDOWN
         LD A,(HL)
         AND A
         CALL NZ,SOUND_DEC_AUX
@@ -704,9 +1103,13 @@ SOUND_TICK:
         AND A
         RET Z
         DEC (HL)
-        LD HL,$4F4B
+        LD HL,RAM_SOUND_MODULATOR_1
         CALL SOUND_UPDATE_MODULATOR
-        LD HL,$4F53
+        LD HL,RAM_SOUND_MODULATOR_2
+
+; ===========================================================================
+; Update one modulation record and write its selected sound port.
+; ===========================================================================
 
 SOUND_UPDATE_MODULATOR:
         BIT 7,(HL)
@@ -804,7 +1207,7 @@ SOUND_3FF0:
 
 SOUND_HOLD_COUNTDOWN:
         LD A,$02
-        LD ($4F4A),A
+        LD (RAM_SOUND_COUNTDOWN),A
         RET
 
 SOUND_DEC_AUX:

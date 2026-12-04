@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="890" viewBox="0 0 940 890" role="img" aria-label="Solar Conqueror production Bally Astrocade 64 KB memory map">
+<rect width="940" height="890" fill="#0d1621"/>
+<g font-family="DejaVu Sans,Arial,sans-serif">
+<text x="44" y="50" font-size="28" fill="#f8fbff" font-weight="700">Solar Conqueror</text>
+<text x="45" y="79" font-size="13" fill="#9fb3c9">BALLY ASTROCADE PRODUCTION CARTRIDGE     Z80 CPU ADDRESS SPACE</text>
+<path d="M22 100 H918" stroke="#8da0b5" stroke-width="1.5"/>
+<rect x="22" y="115" width="896" height="59" rx="14" fill="#515b65" stroke="#a9b8c5" stroke-width="1.2"/>
+<text x="43" y="145" font-size="18" fill="#eff5fb">$5000–$FFFF</text>
+<text x="475" y="146" font-size="21" font-weight="600" text-anchor="middle" fill="#fff">Expansion-dependent / unmapped</text>
+<rect x="798" y="127" width="95" height="26" rx="13" fill="#0b1722" stroke="#a8bbcd"/><text x="846" y="145" font-size="11" fill="#eef4fb" text-anchor="middle">44 KB</text>
+<rect x="22" y="187" width="896" height="119" rx="14" fill="#24674f" stroke="#a9b8c5" stroke-width="1.2"/>
+<text x="43" y="217" font-size="18" fill="#eff5fb">$4000–$4FFF</text>
+<text x="475" y="218" font-size="21" font-weight="600" text-anchor="middle" fill="#fff">Video RAM and game state</text>
+<rect x="798" y="199" width="95" height="26" rx="13" fill="#0b1722" stroke="#a8bbcd"/><text x="846" y="217" font-size="11" fill="#eef4fb" text-anchor="middle">4 KB</text>
+<rect x="43" y="240" width="854" height="48" rx="8" fill="#0a1623" stroke="#8196a9"/>
+<text x="60" y="259" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#7bc9f4">$4F44–$4F5A</text>
+<text x="298" y="259" font-size="15" font-weight="600" fill="#eef4fe">Sound interpreter state</text>
+<text x="298" y="277" font-size="12" fill="#b5c7d8">Stream pointers, priority, countdowns, two modulation records</text>
+<rect x="22" y="319" width="896" height="398" rx="14" fill="#8b5033" stroke="#a9b8c5" stroke-width="1.2"/>
+<text x="43" y="349" font-size="18" fill="#eff5fb">$2000–$3FFF</text>
+<text x="475" y="350" font-size="21" font-weight="600" text-anchor="middle" fill="#fff">Solar Conqueror cartridge ROM</text>
+<rect x="798" y="331" width="95" height="26" rx="13" fill="#0b1722" stroke="#a8bbcd"/><text x="846" y="349" font-size="11" fill="#eef4fb" text-anchor="middle">8 KB</text>
+<rect x="43" y="372" width="854" height="48" rx="8" fill="#0a1623" stroke="#8196a9"/>
+<text x="60" y="391" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#7bc9f4">$2000–$2018</text>
+<text x="298" y="391" font-size="15" font-weight="600" fill="#eef4fe">Cartridge header and restart vectors</text>
+<text x="298" y="409" font-size="12" fill="#b5c7d8">Six native JP vectors</text>
+<rect x="43" y="426" width="854" height="48" rx="8" fill="#0a1623" stroke="#8196a9"/>
+<text x="60" y="445" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#7bc9f4">$2019–$3DED</text>
+<text x="298" y="445" font-size="15" font-weight="600" fill="#eef4fe">Game code, graphics and sound streams</text>
+<text x="298" y="463" font-size="12" fill="#b5c7d8">Mixed regions; classification in progress</text>
+<rect x="43" y="480" width="854" height="48" rx="8" fill="#0a1623" stroke="#8196a9"/>
+<text x="60" y="499" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#7bc9f4">$3DEE–$3E35</text>
+<text x="298" y="499" font-size="15" font-weight="600" fill="#eef4fe">Sound event records</text>
+<text x="298" y="517" font-size="12" fill="#b5c7d8">Three banks of eight priority / stream-pointer records</text>
+<rect x="43" y="534" width="854" height="48" rx="8" fill="#0a1623" stroke="#8196a9"/>
+<text x="60" y="553" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#7bc9f4">$3E36–$3EA4</text>
+<text x="298" y="553" font-size="15" font-weight="600" fill="#eef4fe">Sound entry and selection routines</text>
+<text x="298" y="571" font-size="12" fill="#b5c7d8">Event selector $3E3F; resume $3E9C</text>
+<rect x="43" y="588" width="854" height="48" rx="8" fill="#0a1623" stroke="#8196a9"/>
+<text x="60" y="607" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#7bc9f4">$3EA5–$3F78</text>
+<text x="298" y="607" font-size="15" font-weight="600" fill="#eef4fe">Sound command interpreter</text>
+<text x="298" y="625" font-size="12" fill="#b5c7d8">Indexed dispatch $3EB7; 16-entry table $3F59</text>
+<rect x="43" y="642" width="854" height="48" rx="8" fill="#0a1623" stroke="#8196a9"/>
+<text x="60" y="661" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#7bc9f4">$3F79–$3FFF</text>
+<text x="298" y="661" font-size="15" font-weight="600" fill="#eef4fe">Periodic modulation service</text>
+<text x="298" y="679" font-size="12" fill="#b5c7d8">Two eight-byte records; update entry $3F94</text>
+<rect x="22" y="730" width="896" height="119" rx="14" fill="#315e84" stroke="#a9b8c5" stroke-width="1.2"/>
+<text x="43" y="760" font-size="18" fill="#eff5fb">$0000–$1FFF</text>
+<text x="475" y="761" font-size="21" font-weight="600" text-anchor="middle" fill="#fff">Astrocade BIOS ROM</text>
+<rect x="798" y="742" width="95" height="26" rx="13" fill="#0b1722" stroke="#a8bbcd"/><text x="846" y="760" font-size="11" fill="#eef4fb" text-anchor="middle">8 KB</text>
+<rect x="43" y="783" width="854" height="48" rx="8" fill="#0a1623" stroke="#8196a9"/>
+<text x="60" y="802" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#7bc9f4">$0038</text>
+<text x="298" y="802" font-size="15" font-weight="600" fill="#eef4fe">BIOS SYSTEM / UPI entry</text>
+<text x="298" y="820" font-size="12" fill="#b5c7d8">ROM reads; low-address writes can address Magic video hardware</text>
+<text x="43" y="873" font-size="12" fill="#9fb3c9">Original cartridge: 8192 bytes. Regions show memory ownership, not proportional size.</text></g></svg>

@@ -1,5 +1,4 @@
-# solarcnq
-Solar Conqueror 太陽の征服者 Disassembly
+# Solar Conqueror
 
 November 1982 on Bally Astrocade
 
@@ -23,23 +22,94 @@ Publishers
 Astrocade
 
 
-## Disassembly
+## Project layout
 
-**Revision:** `v20261204-0003`
+`src/solarcnqp/solarcnqp.asm`  
+Independent original-address Z80 disassembly of solarcnqp.
 
-Four independent 8 KB cartridge source trees, all at $2000–$3FFF. Each is the single authoritative assembly source for its ROM revision. The initial source identifies the cartridge restart vectors and the late-revision sound dispatcher, port-write handlers and command table. Remaining unclassified bytes are explicit DB records pending analysis.
+`src/solarcnqp28/solarcnqp28.asm`  
+Independent original-address Z80 disassembly of solarcnqp28.
 
-| ROM set | Assembly source | Original SHA-1 |
-|---|---|---|
-| solarcnqp | [src/solarcnqp/solarcnqp.asm](src/solarcnqp/solarcnqp.asm) | `99139da1e5b8a52251033de6902b537d3f9ab6bc` |
-| solarcnqp28 | [src/solarcnqp28/solarcnqp28.asm](src/solarcnqp28/solarcnqp28.asm) | `90900ec2c1fb9d476db22fd479400a6315230f9f` |
-| solarcnqp39 | [src/solarcnqp39/solarcnqp39.asm](src/solarcnqp39/solarcnqp39.asm) | `eba87f0296ff0759eb25a094ea98fd05d9eb91b6` |
-| solarcnq | [src/solarcnq/solarcnq.asm](src/solarcnq/solarcnq.asm) | `3185285687a1b4f643329bea94cba398e1b3ed4b` |
+`src/solarcnqp39/solarcnqp39.asm`  
+Independent original-address Z80 disassembly of solarcnqp39.
 
-All four revisions contain the cartridge-local sound interpreter: 14 commands in the first prototype, 15 in prototype 28, and 16 in prototype 39 and production. See [initial runtime scan](docs/RUNTIME-SCAN.md).
+`src/solarcnq/solarcnq.asm`  
+Independent original-address Z80 disassembly of solarcnq.
+
+`HVGLIB.H`  
+Shared Astrocade hardware and BIOS definitions.
+
+`tools/zmac`, `tools/zmac.exe`  
+Bundled native assemblers for Linux and Windows.
+
+`build/`  
+Ignored assembly output, listings and extracted comparison images.
+
+`roms/original/`  
+Four untouched original reference cartridge archives.
+
+`roms/*.bin`, `roms/*.zip`  
+Ignored generated MAME cartridge images and sets.
+
+`docs/`  
+Runtime scan and original prototype documentation.
+
+`images/solarcnq-memory-map.svg`  
+Editable production cartridge 64 KB address-space map.
 
 ## Build
 
-Linux: `./build.sh` builds all four sets; `./build.sh -solarcnqp28` selects one. Windows: `build.bat` or `build.bat -solarcnqp28`. Bundled zmac v1.3 is used directly. Linux requires unzip, zip, cmp, sha1sum and stat; Windows requires PowerShell. Output is under `build/<romset>/`, with the original MAME member name, listing and ZIP. Original archives are unchanged. No Python or GitHub Actions.
+Linux:
 
-**Verification status:** All original images decompressed and CRC32-verified; SHA-1 values calculated from the images. The user verified all four native zmac builds byte-identical at v20261204-0001 and v20261204-0002. The expanded v20261204-0003 sources require a new native build check.
+```sh
+./build.sh
+./build.sh -solarcnqp28
+```
+
+Windows:
+
+```bat
+build.bat
+build.bat -solarcnqp28
+```
+
+Both builds use zmac v1.3, assemble all four sets by default, verify the entire 8192-byte image against the original archive and SHA-1, and package verified MAME ROMs under roms/. A mismatch stops packaging and retains the comparison images in build/. No Python, zout/ or GitHub Actions.
+
+**Verification status (December 4, 2026):** User-executed Linux builds of v20261204-0001 through v20261204-0003 passed all four original-ROM byte comparisons. Current revision v20261204-0004 requires a new native build test; Windows remains untested.
+
+```sh
+mame astrocde -cart roms/scnquer.bin -window -skip_gameinfo
+```
+
+## ROM organization
+
+| ROM set | Original ROM member | SHA-1 |
+|---|---|---|
+| solarcnqp | solarcnqp.bin | `99139da1e5b8a52251033de6902b537d3f9ab6bc` |
+| solarcnqp28 | solarcnqp28.bin | `90900ec2c1fb9d476db22fd479400a6315230f9f` |
+| solarcnqp39 | solarcnqp39.bin | `eba87f0296ff0759eb25a094ea98fd05d9eb91b6` |
+| solarcnq | scnquer.bin | `3185285687a1b4f643329bea94cba398e1b3ed4b` |
+
+| Region | Ownership and purpose |
+|---|---|
+| $0000–$1FFF | Astrocade BIOS ROM |
+| $2000–$2018 | Cartridge header and restart vectors |
+| $2019–$3FFF | Cartridge game code and data, including sound interpreter |
+| $4000–$4FFF | Video RAM and game state |
+| $5000–$FFFF | Expansion-dependent address space |
+
+![Solar Conqueror Astrocade memory map](images/solarcnq-memory-map.svg)
+
+## Sound interpreter architecture
+
+All four cartridges contain a native indexed sound interpreter, with 14, 15, 16 and 16 commands respectively. DE points into the command stream; a little-endian dictionary selects the Z80 handler through JP (HL). The three banks of eight sound event records select streams by priority. Two modulation records share a periodic service across all four revisions. The source expresses known commands symbolically and preserves unresolved sequences at their original addresses. See [runtime scan](docs/RUNTIME-SCAN.md) for handler semantics and stream inventory.
+
+## Remaining reverse engineering
+
+Recover event identities from gameplay call sites, resolve early prototype stream anomalies, classify startup/BIOS calls, graphics and native object processing. Unclassified regions remain explicit original bytes pending instruction and data analysis. Native MAME execution tracing remains outstanding.
+
+## References
+
+- [Coloring Book project](https://github.com/lizard43/colbook)
+- [Cosmic Raiders](https://github.com/lizard43/cosmicrdb)
+- [Runtime scan](docs/RUNTIME-SCAN.md)
