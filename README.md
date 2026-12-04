@@ -1,127 +1,159 @@
 # Solar Conqueror
 
-November 1982 on Bally Astrocade
+This project is a byte-exact disassembly of four **Solar Conqueror** cartridge revisions for the Bally Professional Arcade / Astrocade, developed by Action Graphics and published by Astrocade.
 
-The game's release date is 1982 on the game box and 1981 on the cartridge.
+|  |  |
+| --- | --- |
+| Cartridge ROM | 8 KB at `$2000-$3FFF` |
+| Assembler | Bruce Norskog's zmac 1.3 |
+| MAME packages | `roms/solarcnqp.zip`, `roms/solarcnqp28.zip`, `roms/solarcnqp39.zip`, `roms/solarcnq.zip` |
 
-Solar Conqueror is a top-down viewed shoot 'em up with multidirectional shooting and movement similar to Asteroids or Robotron. The war hungry DEMENS are threatening to wipe out the player's race with a radiation death ray and therefore the player has to conquer their solar systems.
+## The game
 
-Each solar system consists of two or four planets and to conquer them all planets have to be defeated. In each screen a planet is located to the far right of the screen and from it various alien defenders will appear. To defeat the planet and move on to the next one the player has to kill all the enemies while avoiding getting hit by them. There are three different enemies: kamikaze combat ships, ground-to-air missiles and super fighting (killer) satellites. There are also asteroids floating around the planets that has to be avoided. Larger planets have stronger gravity which leads to the spaceship being harder control. The effect of the gravity increases as the ship gets closer to the planet.
+Solar Conqueror is a multidirectional space shooter. Players defend their race against the DEMENS by conquering solar systems, defeating planetary defenders and avoiding asteroids. Larger planets exert stronger gravity. Up to four players may participate, with selectable starting conditions and ship counts.
 
-The game can be played by up to four players. Before starting out it's possible to choose how many lives each player should have and at what levels they should start on, thereby handicapping more skilled players. Any contact with an enemy, a projectile or a planet leads to a lost life but a new one is given for each solar system conquered.
-
-Design by	Scot L. Norris
-Audio by	Scot L. Norris
-Programmed by	Thomas McHugh
-Graphics by	Julie Malan
-
-Developers
-Action Graphics
-
-Publishers
-Astrocade
-
+The game box dates the release to 1982; the cartridge carries a 1981 date.
 
 ## Project layout
 
-`src/solarcnqp/solarcnqp.asm`  
-Independent original-address Z80 disassembly of solarcnqp.
+| Path | Contents |
+| --- | --- |
+| `src/solarcnqp/solarcnqp.asm` | Independent annotated Z80 cartridge source |
+| `src/solarcnqp28/solarcnqp28.asm` | Independent annotated Z80 cartridge source |
+| `src/solarcnqp39/solarcnqp39.asm` | Independent annotated Z80 cartridge source |
+| `src/solarcnq/solarcnq.asm` | Independent annotated Z80 cartridge source |
+| `HVGLIB.H` | Astrocade system equates and UPI macros |
+| `build.sh` | Linux assembly, verification and MAME packaging |
+| `build.bat`, `build.ps1` | Windows assembly, verification and MAME packaging |
+| `tools/zmac`, `tools/zmac.exe` | Bundled zmac 1.3 |
+| `roms/original/` | Original cartridge reference archives |
+| `build/` | Generated binaries and listings |
+| `roms/` | Generated MAME cartridge packages |
+| `docs/` | Technical analysis and original prototype documentation |
+| `images/` | Cartridge artwork and memory maps |
 
-`src/solarcnqp28/solarcnqp28.asm`  
-Independent original-address Z80 disassembly of solarcnqp28.
+## ROM organization
 
-`src/solarcnqp39/solarcnqp39.asm`  
-Independent original-address Z80 disassembly of solarcnqp39.
+| ROM set | Original member | SHA-1 |
+| --- | --- | --- |
+| solarcnqp | `solarcnqp.bin` | `99139da1e5b8a52251033de6902b537d3f9ab6bc` |
+| solarcnqp28 | `solarcnqp28.bin` | `90900ec2c1fb9d476db22fd479400a6315230f9f` |
+| solarcnqp39 | `solarcnqp39.bin` | `eba87f0296ff0759eb25a094ea98fd05d9eb91b6` |
+| solarcnq | `scnquer.bin` | `3185285687a1b4f643329bea94cba398e1b3ed4b` |
 
-`src/solarcnq/solarcnq.asm`  
-Independent original-address Z80 disassembly of solarcnq.
+### Prototype
 
-`HVGLIB.H`  
-Shared Astrocade hardware and BIOS definitions.
+| Address | Contents |
+| ---: | --- |
+| `$2000-$2018` | Cartridge header and restart vectors |
+| `$314C-$3193` | Sound event records |
+| `$3409` | Sound event selector |
+| `$3472` | Sound interpreter |
+| `$351B` | 14-entry command dictionary |
+| `$3537` | Periodic sound service |
+| `$3700` | Graphics pointer table |
 
-`tools/zmac`, `tools/zmac.exe`  
-Bundled native assemblers for Linux and Windows.
+![Solar Conqueror Prototype Z80 memory map](images/solarcnqp-memory-map.svg)
 
-`build/`  
-Ignored assembly output, listings and extracted comparison images.
+### Prototype 28
 
-`roms/original/`  
-Four original reference cartridge archives.
+| Address | Contents |
+| ---: | --- |
+| `$2000-$2018` | Cartridge header and restart vectors |
+| `$3510-$3557` | Sound event records |
+| `$3699` | Sound event selector |
+| `$3702` | Sound interpreter |
+| `$37BA` | 15-entry command dictionary |
+| `$37D8` | Periodic sound service |
+| `$38B0` | Graphics pointer table |
 
-`roms/*.bin`, `roms/*.zip`  
-Ignored generated MAME cartridge images and sets.
+![Solar Conqueror Prototype 28 Z80 memory map](images/solarcnqp28-memory-map.svg)
 
-`docs/`  
-Runtime scan and original prototype documentation.
+### Prototype 39
 
-`images/solarcnq-memory-map.svg`  
-Editable production cartridge 64 KB address-space map.
+| Address | Contents |
+| ---: | --- |
+| `$2000-$2018` | Cartridge header and restart vectors |
+| `$3DEE-$3E35` | Sound event records |
+| `$3E3F` | Sound event selector |
+| `$3EA5` | Sound interpreter |
+| `$3F59` | 16-entry command dictionary |
+| `$3F79` | Periodic sound service |
+| `$3D5E` | Graphics pointer table |
+
+![Solar Conqueror Prototype 39 Z80 memory map](images/solarcnqp39-memory-map.svg)
+
+### Production
+
+| Address | Contents |
+| ---: | --- |
+| `$2000-$2018` | Cartridge header and restart vectors |
+| `$3DEE-$3E35` | Sound event records |
+| `$3E3F` | Sound event selector |
+| `$3EA5` | Sound interpreter |
+| `$3F59` | 16-entry command dictionary |
+| `$3F79` | Periodic sound service |
+| `$3D5E` | Graphics pointer table |
+
+![Solar Conqueror Production Z80 memory map](images/solarcnq-memory-map.svg)
+
+## Code architecture
+
+### Astrocade User Program Interface
+
+The cartridge uses native Z80 gameplay code and Astrocade UPI services, including indexed lookup, display and random-number operations. No general-purpose TERSE runtime has been identified.
+
+### Native object processing
+
+Indexed object records hold movement and display state. Native routines update coordinates, evaluate bounds and overlap, allocate slots and select graphics descriptors. Interrupt services coordinate recurring frame updates.
+
+### Graphics and scoring
+
+Graphics records contain dimensions and packed two-bit pixels. The assembly displays each bitmap row inline using dots and color indices 1–3. Score updates use packed BCD arithmetic.
+
+### Sound interpreter
+
+All four revisions contain an indexed sound command interpreter. The vocabulary expands from 14 to 15 to 16 commands. DE points into the command stream; the command dictionary selects a native handler. Event records provide priority and stream pointers, and periodic services update two modulation records.
+
+See [Runtime analysis](docs/RUNTIME-SCAN.md), [Cross-ROM equivalence](docs/CROSS-ROM.md) and [Native RE boundaries](docs/NATIVE-RE-BOUNDARIES.md).
 
 ## Build
+
+Both scripts use the bundled zmac 1.3 assembler.
 
 Linux:
 
 ```sh
 ./build.sh
-./build.sh -solarcnqp28
 ```
 
-Windows:
+Windows 10/11:
 
 ```bat
 build.bat
-build.bat -solarcnqp28
 ```
 
-Both builds use zmac v1.3, assemble all four sets by default, verify the entire 8192-byte image against the original archive and SHA-1, and package verified MAME ROMs under roms/. A mismatch stops packaging and retains the comparison images in build/. No Python, zout/ or GitHub Actions.
+Each script prepares output, assembles the selected native sources, verifies all 8192 bytes against the corresponding original cartridge, and packages the MAME ROM set. All four sets build by default. To select one set, use its name with a leading hyphen (for example, `./build.sh -solarcnqp28`).
 
-**Verification status (December 4, 2026):** User-executed Linux builds of v20261204-0001 through v20261204-0004 passed all four original-ROM byte comparisons. Revisions v20261204-0005 and v20261204-0006 require a new native build test; Windows remains untested.
+Generated binaries and listings are placed in `build/`; MAME cartridge packages are placed in `roms/`.
+
+Revision v20261204-0011 passed all four Linux builds. Revision v20261204-0012 requires a new regression build. Windows execution has not been verified.
+
+## Run in MAME
+
+From the project directory:
 
 ```sh
-mame astrocde -cart roms/scnquer.bin -window -skip_gameinfo
+mame astrocde -window -skip_gameinfo -cart roms/scnquer.bin
 ```
 
-## ROM organization
+The Astrocade system ROM must be available to MAME.
 
-| ROM set | Original ROM member | SHA-1 |
-|---|---|---|
-| solarcnqp | solarcnqp.bin | `99139da1e5b8a52251033de6902b537d3f9ab6bc` |
-| solarcnqp28 | solarcnqp28.bin | `90900ec2c1fb9d476db22fd479400a6315230f9f` |
-| solarcnqp39 | solarcnqp39.bin | `eba87f0296ff0759eb25a094ea98fd05d9eb91b6` |
-| solarcnq | scnquer.bin | `3185285687a1b4f643329bea94cba398e1b3ed4b` |
+## Credits
 
-| Region | Ownership and purpose |
-|---|---|
-| $0000–$1FFF | Astrocade BIOS ROM |
-| $2000–$2018 | Cartridge header and restart vectors |
-| $2019–$3FFF | Cartridge game code and data, including sound interpreter |
-| $4000–$4FFF | Video RAM and game state |
-| $5000–$FFFF | Expansion-dependent address space |
-
-![Solar Conqueror Astrocade memory map](images/solarcnq-memory-map.svg)
-
-## Sound interpreter architecture
-
-All four cartridges contain a native indexed sound interpreter, with 14, 15, 16 and 16 commands respectively. DE points into the command stream; a little-endian dictionary selects the Z80 handler through JP (HL). The three banks of eight sound event records select streams by priority. Two modulation records share a periodic service across all four revisions. The source expresses known commands symbolically and preserves unresolved sequences at their original addresses. See [runtime scan](docs/RUNTIME-SCAN.md) for handler semantics and stream inventory.
-
-## Remaining reverse engineering
-
-Recover event identities from gameplay call sites, resolve early prototype stream anomalies, classify startup/BIOS calls, graphics and native object processing. Unclassified regions remain explicit original bytes pending instruction and data analysis. Native MAME execution tracing remains outstanding.
-
-## References
-
-- [Coloring Book project](https://github.com/lizard43/colbook)
-- [Cosmic Raiders](https://github.com/lizard43/cosmicrdb)
-- [Runtime scan](docs/RUNTIME-SCAN.md)
-
-Comparative RE: [cross-ROM equivalence](docs/CROSS-ROM.md). Each cartridge remains an independent assembly product.
-
-Build compatibility update (v20261204-0007): the previous Linux build stopped at unsupported two-operand DS fill directives. All three fill regions use explicit DB bytes; native regression verification is pending.
-
-Verification update: v20261204-0007 passed all four Linux native builds and full original-ROM comparisons. v20261204-0008 expands object and pattern recovery; native verification is pending.
-
-Verification update: v20261204-0008 passed all four Linux native builds. v20261204-0009 adds prototype graphics tables and movement/rendering routines; native verification pending.
-
-Verification update: v20261204-0009 passed all four Linux native builds. v20261204-0010 adds native gameplay and indexed BIOS operand recovery; verification pending.
-
-Verification update: v20261204-0010 passed all four Linux builds. v20261204-0011 expands native control-flow recovery; native verification pending. See [native RE boundaries](docs/NATIVE-RE-BOUNDARIES.md).
+- Scot L. Norris — design and audio
+- Thomas McHugh — programming
+- Julie Malan — graphics
+- Action Graphics — development
+- Astrocade — publishing
+- Richard C. Degler, Adam Trionfo, and Lance F. Squire — HVGLIB.H history and transcription

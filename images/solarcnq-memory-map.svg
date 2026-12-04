@@ -1,55 +1,149 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="940" height="890" viewBox="0 0 940 890" role="img" aria-label="Solar Conqueror production Bally Astrocade 64 KB memory map">
-<rect width="940" height="890" fill="#0d1621"/>
-<g font-family="DejaVu Sans,Arial,sans-serif">
-<text x="44" y="50" font-size="28" fill="#f8fbff" font-weight="700">Solar Conqueror</text>
-<text x="45" y="79" font-size="13" fill="#9fb3c9">BALLY ASTROCADE PRODUCTION CARTRIDGE     Z80 CPU ADDRESS SPACE</text>
-<path d="M22 100 H918" stroke="#8da0b5" stroke-width="1.5"/>
-<rect x="22" y="115" width="896" height="59" rx="14" fill="#515b65" stroke="#a9b8c5" stroke-width="1.2"/>
-<text x="43" y="145" font-size="18" fill="#eff5fb">$5000–$FFFF</text>
-<text x="475" y="146" font-size="21" font-weight="600" text-anchor="middle" fill="#fff">Expansion-dependent / unmapped</text>
-<rect x="798" y="127" width="95" height="26" rx="13" fill="#0b1722" stroke="#a8bbcd"/><text x="846" y="145" font-size="11" fill="#eef4fb" text-anchor="middle">44 KB</text>
-<rect x="22" y="187" width="896" height="119" rx="14" fill="#24674f" stroke="#a9b8c5" stroke-width="1.2"/>
-<text x="43" y="217" font-size="18" fill="#eff5fb">$4000–$4FFF</text>
-<text x="475" y="218" font-size="21" font-weight="600" text-anchor="middle" fill="#fff">Video RAM and game state</text>
-<rect x="798" y="199" width="95" height="26" rx="13" fill="#0b1722" stroke="#a8bbcd"/><text x="846" y="217" font-size="11" fill="#eef4fb" text-anchor="middle">4 KB</text>
-<rect x="43" y="240" width="854" height="48" rx="8" fill="#0a1623" stroke="#8196a9"/>
-<text x="60" y="259" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#7bc9f4">$4F44–$4F5A</text>
-<text x="298" y="259" font-size="15" font-weight="600" fill="#eef4fe">Sound interpreter state</text>
-<text x="298" y="277" font-size="12" fill="#b5c7d8">Stream pointers, priority, countdowns, two modulation records</text>
-<rect x="22" y="319" width="896" height="398" rx="14" fill="#8b5033" stroke="#a9b8c5" stroke-width="1.2"/>
-<text x="43" y="349" font-size="18" fill="#eff5fb">$2000–$3FFF</text>
-<text x="475" y="350" font-size="21" font-weight="600" text-anchor="middle" fill="#fff">Solar Conqueror cartridge ROM</text>
-<rect x="798" y="331" width="95" height="26" rx="13" fill="#0b1722" stroke="#a8bbcd"/><text x="846" y="349" font-size="11" fill="#eef4fb" text-anchor="middle">8 KB</text>
-<rect x="43" y="372" width="854" height="48" rx="8" fill="#0a1623" stroke="#8196a9"/>
-<text x="60" y="391" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#7bc9f4">$2000–$2018</text>
-<text x="298" y="391" font-size="15" font-weight="600" fill="#eef4fe">Cartridge header and restart vectors</text>
-<text x="298" y="409" font-size="12" fill="#b5c7d8">Six native JP vectors</text>
-<rect x="43" y="426" width="854" height="48" rx="8" fill="#0a1623" stroke="#8196a9"/>
-<text x="60" y="445" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#7bc9f4">$2019–$3DED</text>
-<text x="298" y="445" font-size="15" font-weight="600" fill="#eef4fe">Game code, graphics and sound streams</text>
-<text x="298" y="463" font-size="12" fill="#b5c7d8">Mixed regions; classification in progress</text>
-<rect x="43" y="480" width="854" height="48" rx="8" fill="#0a1623" stroke="#8196a9"/>
-<text x="60" y="499" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#7bc9f4">$3DEE–$3E35</text>
-<text x="298" y="499" font-size="15" font-weight="600" fill="#eef4fe">Sound event records</text>
-<text x="298" y="517" font-size="12" fill="#b5c7d8">Three banks of eight priority / stream-pointer records</text>
-<rect x="43" y="534" width="854" height="48" rx="8" fill="#0a1623" stroke="#8196a9"/>
-<text x="60" y="553" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#7bc9f4">$3E36–$3EA4</text>
-<text x="298" y="553" font-size="15" font-weight="600" fill="#eef4fe">Sound entry and selection routines</text>
-<text x="298" y="571" font-size="12" fill="#b5c7d8">Event selector $3E3F; resume $3E9C</text>
-<rect x="43" y="588" width="854" height="48" rx="8" fill="#0a1623" stroke="#8196a9"/>
-<text x="60" y="607" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#7bc9f4">$3EA5–$3F78</text>
-<text x="298" y="607" font-size="15" font-weight="600" fill="#eef4fe">Sound command interpreter</text>
-<text x="298" y="625" font-size="12" fill="#b5c7d8">Indexed dispatch $3EB7; 16-entry table $3F59</text>
-<rect x="43" y="642" width="854" height="48" rx="8" fill="#0a1623" stroke="#8196a9"/>
-<text x="60" y="661" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#7bc9f4">$3F79–$3FFF</text>
-<text x="298" y="661" font-size="15" font-weight="600" fill="#eef4fe">Periodic modulation service</text>
-<text x="298" y="679" font-size="12" fill="#b5c7d8">Two eight-byte records; update entry $3F94</text>
-<rect x="22" y="730" width="896" height="119" rx="14" fill="#315e84" stroke="#a9b8c5" stroke-width="1.2"/>
-<text x="43" y="760" font-size="18" fill="#eff5fb">$0000–$1FFF</text>
-<text x="475" y="761" font-size="21" font-weight="600" text-anchor="middle" fill="#fff">Astrocade BIOS ROM</text>
-<rect x="798" y="742" width="95" height="26" rx="13" fill="#0b1722" stroke="#a8bbcd"/><text x="846" y="760" font-size="11" fill="#eef4fb" text-anchor="middle">8 KB</text>
-<rect x="43" y="783" width="854" height="48" rx="8" fill="#0a1623" stroke="#8196a9"/>
-<text x="60" y="802" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#7bc9f4">$0038</text>
-<text x="298" y="802" font-size="15" font-weight="600" fill="#eef4fe">BIOS SYSTEM / UPI entry</text>
-<text x="298" y="820" font-size="12" fill="#b5c7d8">ROM reads; low-address writes can address Magic video hardware</text>
-<text x="43" y="873" font-size="12" fill="#9fb3c9">Original cartridge: 8192 bytes. Regions show memory ownership, not proportional size.</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1425" viewBox="0 0 1200 1425" role="img" aria-labelledby="title desc">
+<title id="title">Solar Conqueror Production Z80 memory map</title>
+<desc id="desc">64 KB Astrocade CPU address space and identified cartridge regions.</desc>
+<defs>
+    <linearGradient id="rom" x1="0" x2="1">
+      <stop offset="0" stop-color="#51205f"/>
+      <stop offset="1" stop-color="#73347a"/>
+    </linearGradient>
+    <linearGradient id="cart" x1="0" x2="1">
+      <stop offset="0" stop-color="#6b3b24"/>
+      <stop offset="1" stop-color="#91522d"/>
+    </linearGradient>
+    <linearGradient id="ram" x1="0" x2="1">
+      <stop offset="0" stop-color="#155b42"/>
+      <stop offset="1" stop-color="#227153"/>
+    </linearGradient>
+    <linearGradient id="unused" x1="0" x2="1">
+      <stop offset="0" stop-color="#35404c"/>
+      <stop offset="1" stop-color="#505b67"/>
+    </linearGradient>
+    <style>
+      .title { fill:#f4f7fb; font:700 42px Georgia,serif; letter-spacing:2px }
+      .subtitle { fill:#9cb2c6; font:20px system-ui,sans-serif; letter-spacing:1px }
+      .range { fill:#c6d4e1; font:22px ui-monospace,SFMono-Regular,Consolas,monospace }
+      .heading { fill:#ffffff; font:700 27px system-ui,sans-serif }
+      .body { fill:#dbe5ed; font:18px system-ui,sans-serif }
+      .small { fill:#b9c9d6; font:16px system-ui,sans-serif }
+      .mono { fill:#d9e8f3; font:17px ui-monospace,SFMono-Regular,Consolas,monospace }
+      .rowrange { fill:#7dd8ff; font:16px ui-monospace,SFMono-Regular,Consolas,monospace }
+      .rowtext { fill:#eaf2f7; font:17px system-ui,sans-serif }
+      .badge { fill:#071018; stroke:#dbe7ef; stroke-width:1 }
+      .badgetext { fill:#e9f2f7; font:15px ui-monospace,SFMono-Regular,Consolas,monospace }
+      .card { stroke:#f1f5f8; stroke-width:1.2 }
+      .inner { fill:#071018; stroke:#c8d6e0; stroke-width:1 }
+    </style>
+  </defs>
+  <g transform="translate(32 24)">
+    <rect class="inner" width="1136" height="110" rx="18"/>
+    <text class="title" x="28" y="54">SOLAR CONQUEROR</text>
+    <text class="subtitle" x="30" y="86">Z80 CPU ADDRESS SPACE · BALLY ASTROCADE · PRODUCTION</text>
+    <g transform="translate(1053 54)">
+      <circle r="35" fill="#395b39" stroke="#dbe7ef" stroke-width="2"/>
+      <path d="M-31 -15 Q-7 -30 24 -20 L32 -9 Q8 -16 -5 0 T-33 8Z" fill="#a3bd52"/>
+      <path d="M-29 17 Q-6 0 11 10 T29 17 Q4 36 -17 29Z" fill="#789f45"/>
+      <path d="M-25 -22 Q0 -5 29 3 M-32 4 Q-3 21 28 19" fill="none" stroke="#d6d5a2" stroke-width="2" opacity=".65"/>
+    </g>
+  </g>
+  <g transform="translate(32 154)">
+    <rect class="card" fill="url(#unused)" width="1136" height="112" rx="18"/>
+    <text class="range" x="28" y="43">$5000-$FFFF</text>
+    <text class="heading" x="238" y="43">Expansion-dependent address space</text>
+    <rect class="badge" x="1010" y="21" width="96" height="32" rx="16"/>
+    <text class="badgetext" x="1058" y="42" text-anchor="middle">44 KB</text>
+    <text class="body" x="28" y="79">Outside the console's internal 4 KB RAM.</text>
+
+  </g>
+  <g transform="translate(32 286)">
+    <rect class="card" fill="url(#ram)" width="1136" height="301" rx="18"/>
+    <text class="range" x="28" y="43">$4000-$4FFF</text>
+    <text class="heading" x="238" y="43">Video and work RAM</text>
+    <rect class="badge" x="1010" y="21" width="96" height="32" rx="16"/>
+    <text class="badgetext" x="1058" y="42" text-anchor="middle">4 KB</text>
+    <text class="body" x="28" y="79">Framebuffer, indexed object records, game state, stack and system RAM.</text>
+    <g transform="translate(28 100)">
+      <rect class="inner" width="1080" height="53" rx="10"/>
+      <text class="rowrange" x="18" y="33">$4F44-$4F5A</text>
+      <text class="rowtext" x="238" y="33">Sound stream pointers, priority, timers and modulators</text>
+      <text class="small" x="1048" y="33" text-anchor="end">23 B</text>
+    </g>
+    <g transform="translate(28 163)">
+      <rect class="inner" width="1080" height="53" rx="10"/>
+      <text class="rowrange" x="18" y="33">$4F40-$4F42</text>
+      <text class="rowtext" x="238" y="33">Three pending sound-event banks</text>
+      <text class="small" x="1048" y="33" text-anchor="end">3 B</text>
+    </g>
+    <g transform="translate(28 226)">
+      <rect class="inner" width="1080" height="53" rx="10"/>
+      <text class="rowrange" x="18" y="33">$4000-$4FFF</text>
+      <text class="rowtext" x="238" y="33">Console RAM; detailed allocation under investigation</text>
+      <text class="small" x="1048" y="33" text-anchor="end">4 KB</text>
+    </g>
+  </g>
+  <g transform="translate(32 607)">
+    <rect class="card" fill="url(#cart)" width="1136" height="616" rx="18"/>
+    <text class="range" x="28" y="43">$2000-$3FFF</text>
+    <text class="heading" x="238" y="43">Solar Conqueror cartridge ROM</text>
+    <rect class="badge" x="1010" y="21" width="96" height="32" rx="16"/>
+    <text class="badgetext" x="1058" y="42" text-anchor="middle">8 KB</text>
+    <text class="body" x="28" y="79">Production · scnquer.bin</text>
+    <g transform="translate(28 100)">
+      <rect class="inner" width="1080" height="53" rx="10"/>
+      <text class="rowrange" x="18" y="33">$3F79-$3FFF</text>
+      <text class="rowtext" x="238" y="33">Periodic sound service and remaining cartridge regions</text>
+      <text class="small" x="1048" y="33" text-anchor="end"></text>
+    </g>
+    <g transform="translate(28 163)">
+      <rect class="inner" width="1080" height="53" rx="10"/>
+      <text class="rowrange" x="18" y="33">$3F59-$3F78</text>
+      <text class="rowtext" x="238" y="33">16-entry sound command dictionary</text>
+      <text class="small" x="1048" y="33" text-anchor="end">32 B</text>
+    </g>
+    <g transform="translate(28 226)">
+      <rect class="inner" width="1080" height="53" rx="10"/>
+      <text class="rowrange" x="18" y="33">$3EA5-$3F58</text>
+      <text class="rowtext" x="238" y="33">Native sound command dispatcher and handlers</text>
+      <text class="small" x="1048" y="33" text-anchor="end"></text>
+    </g>
+    <g transform="translate(28 289)">
+      <rect class="inner" width="1080" height="53" rx="10"/>
+      <text class="rowrange" x="18" y="33">$3E3F</text>
+      <text class="rowtext" x="238" y="33">Sound event selection entry</text>
+      <text class="small" x="1048" y="33" text-anchor="end"></text>
+    </g>
+    <g transform="translate(28 352)">
+      <rect class="inner" width="1080" height="53" rx="10"/>
+      <text class="rowrange" x="18" y="33">$3DEE-$3E35</text>
+      <text class="rowtext" x="238" y="33">24 sound event priority / pointer records</text>
+      <text class="small" x="1048" y="33" text-anchor="end">72 B</text>
+    </g>
+    <g transform="translate(28 415)">
+      <rect class="inner" width="1080" height="53" rx="10"/>
+      <text class="rowrange" x="18" y="33">$3D5E</text>
+      <text class="rowtext" x="238" y="33">Graphics pattern pointer table</text>
+      <text class="small" x="1048" y="33" text-anchor="end"></text>
+    </g>
+    <g transform="translate(28 478)">
+      <rect class="inner" width="1080" height="53" rx="10"/>
+      <text class="rowrange" x="18" y="33">$3A07</text>
+      <text class="rowtext" x="238" y="33">Graphics pattern data start</text>
+      <text class="small" x="1048" y="33" text-anchor="end"></text>
+    </g>
+    <g transform="translate(28 541)">
+      <rect class="inner" width="1080" height="53" rx="10"/>
+      <text class="rowrange" x="18" y="33">$2000-$2018</text>
+      <text class="rowtext" x="238" y="33">Cartridge header and restart vectors</text>
+      <text class="small" x="1048" y="33" text-anchor="end">25 B</text>
+    </g>
+  </g>
+  <g transform="translate(32 1243)">
+    <rect class="card" fill="url(#rom)" width="1136" height="112" rx="18"/>
+    <text class="range" x="28" y="43">$0000-$1FFF</text>
+    <text class="heading" x="238" y="43">Astrocade system ROM</text>
+    <rect class="badge" x="1010" y="21" width="96" height="32" rx="16"/>
+    <text class="badgetext" x="1058" y="42" text-anchor="middle">8 KB</text>
+    <text class="body" x="28" y="79">Console firmware and User Program Interface (UPI) services.</text>
+
+  </g>
+  <g transform="translate(32 1375)"><rect class="inner" width="1136" height="42" rx="14"/><text class="mono" x="20" y="27">scnquer.bin · SHA-1 3185285687a1b4f643329bea94cba398e1b3ed4b</text></g>
+</svg>

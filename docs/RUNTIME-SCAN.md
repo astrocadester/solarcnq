@@ -239,3 +239,16 @@ User confirmed all four native builds passed at v20261204-0010 (62f1646). This p
 | solarcnq | 453 | 866 | 2964 |
 
 Native assembly and byte comparison pending.
+
+## Source presentation and targeted RE — v20261204-0012
+
+All four builds passed at v20261204-0011 (7a7f9ab), as reported by the user. Source presentation follows the supplied inline bitmap example and SeaWolf-Missile project layout. Graphics row annotations are decoded directly from the original two-bit pixel values. Four memory maps use the SeaWolf-Missile SVG style.
+
+| Set | Annotated patterns | Pixel rows | Newly classified bytes | Remaining raw bytes |
+|---|---:|---:|---:|---:|
+| solarcnqp | 43 | 271 | 0 | 5589 |
+| solarcnqp28 | 56 | 351 | 0 | 4411 |
+| solarcnqp39 | 62 | 333 | 131 | 2833 |
+| solarcnq | 62 | 333 | 131 | 2833 |
+
+This pass classifies selected text, lookup data, sound service entry stubs and a native output helper. The remaining BIOS inline streams and gameplay regions require further RE. Native build verification pending.
