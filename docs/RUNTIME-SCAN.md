@@ -357,3 +357,18 @@ User confirmed all four builds passed at 0020 (a272978). This pass targets early
 | solarcnq | 0 | 6 | 15 |
 
 Native verification pending. Byte classification does not establish full semantic correctness.
+
+## Prototype development records and exact ROM duplication — v20261204-0022
+
+User confirmed all four builds passed at 0021 (1ccd190). Original ZIP members were decompressed and all raw bytes in all four sources compared against original ROM data: zero differences. In solarcnqp the regions $3A7F-$3ECE and $3FA6-$3FFF match the corresponding regions exactly $1000 bytes earlier, byte for byte (1,194 bytes total). The upper copies are retained as independent literal data, not assembled with ORG aliases or dependencies on other sources.
+
+Embedded record format: one payload-length byte, two big-endian destination address bytes, then payload. At $3023, $32E5 and $35C0, successive records address contiguous ranges of the lower cartridge. Of 468 compared payload bytes, 463 matched destination bytes (158/162, 205/206, 100/100); four mismatches in the first comparison include a record crossing the inspected raw boundary. The format establishes development/load records, but the precise originating tool remains unidentified. The surrounding fragments and diagnostic message are preserved without claiming executable reachability. The early prototype's duplicated code and load records are distinct phenomena.
+
+| Set | Bytes removed from address-only inventory | Remaining raw bytes |
+|---|---:|---:|
+| solarcnqp | 2000 | 482 |
+| solarcnqp28 | 92 | 1119 |
+| solarcnqp39 | 0 | 15 |
+| solarcnq | 0 | 15 |
+
+Some sound-adjacent records remain semantically unidentified despite being grouped as explicit data; byte-count classification is not complete RE. Native verification pending.

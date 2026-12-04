@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3702
 ; Original   : solarcnqp28.bin — SHA-1 90900ec2c1fb9d476db22fd479400a6315230f9f
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0021
+; Revision   : v20261204-0022
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -1150,8 +1150,14 @@ NATIVE_2853:
         LD      IX,$4EF8
         LD      A,(IX+$00)
         RET     
-        DB      $0D,$09,$0F,$09,$11,$09,$13,$09,$06,$03,$08,$05,$0A,$07,$0C,$09 ; $285B
-        DB      $F8,$F0,$E8,$E0 ; $286B
+
+;*******************************************************************************
+; Four indexed direction words followed by coordinate values and masks.
+;*******************************************************************************
+TRACKING_DIRECTION_VALUES_P28:
+        DB      $0D,$09,$0F,$09,$11,$09,$13,$09
+        DB      $06,$03,$08,$05,$0A,$07,$0C,$09
+        DB      $F8,$F0,$E8,$E0
 
 NATIVE_286F:
         LD      HL,$287B
@@ -2975,9 +2981,16 @@ SOUND_STREAM_3558:
         DW      SOUND_REGISTERS_35B5
         DB      SND_YIELD,$1E
         DB      SND_END
-        DB      $08,$BD,$35,$0C,$68,$0D,$08,$C5,$35,$0C,$42,$03,$37,$02,$85,$01 ; $355E
-        DB      $5E,$0C,$16,$03,$34,$02,$7E,$01,$54,$0C,$34,$03,$3E,$02,$A8,$01 ; $356E
-        DB      $6A,$0C,$34,$0D ; $357E
+
+;*******************************************************************************
+; Original sound-adjacent records, including count/address/payload-like values; runtime reachability unestablished.
+;*******************************************************************************
+SOUND_REGION_RECORDS_355E:
+        DB      $08,$BD,$35,$0C,$68,$0D,$08,$C5
+        DB      $35,$0C,$42,$03,$37,$02,$85,$01
+        DB      $5E,$0C,$16,$03,$34,$02,$7E,$01
+        DB      $54,$0C,$34,$03,$3E,$02,$A8,$01
+        DB      $6A,$0C,$34,$0D
 
 SOUND_STREAM_3582:
         DB      SND_WRITE_BLOCK
@@ -3003,11 +3016,23 @@ SOUND_STREAM_359A:
         DB      SND_END
 
 SOUND_STREAM_35A9:
-        DB      $08,$E5,$35,$09,$84,$0F,$81,$8D,$01,$14,$0C,$02 ; $35A9
+
+;*******************************************************************************
+; Original sound-adjacent bytes; runtime reachability unestablished.
+;*******************************************************************************
+SOUND_REGION_RECORDS_35A9:
+        DB      $08,$E5,$35,$09,$84,$0F,$81,$8D
+        DB      $01,$14,$0C,$02
 
 SOUND_REGISTERS_35B5:
         DB      $00,$FF,$0F,$00,$2C,$4F,$37,$20 ; sound register image
-        DB      $00,$FC,$0E,$81,$2C,$4F,$37,$30,$00,$FE,$0F,$81,$3E,$A8,$6A,$30 ; $35BD
+
+;*******************************************************************************
+; Original sound-adjacent bytes; runtime reachability unestablished.
+;*******************************************************************************
+SOUND_REGION_RECORDS_35BD:
+        DB      $00,$FC,$0E,$81,$2C,$4F,$37,$30
+        DB      $00,$FE,$0F,$81,$3E,$A8,$6A,$30
 
 SOUND_REGISTERS_35CD:
         DB      $00,$77,$07,$00,$30,$40,$20,$80 ; sound register image
@@ -3017,7 +3042,12 @@ SOUND_REGISTERS_35D5:
 
 SOUND_REGISTERS_35DD:
         DB      $44,$88,$18,$00,$2A,$25,$20,$40 ; sound register image
-        DB      $00,$66,$06,$81,$3E,$4A,$5E,$20 ; $35E5
+
+;*******************************************************************************
+; Original sound-adjacent bytes; runtime reachability unestablished.
+;*******************************************************************************
+SOUND_REGION_RECORDS_35E5:
+        DB      $00,$66,$06,$81,$3E,$4A,$5E,$20
 
 SOUND_STREAM_35ED:
         DB      SND_WRITE_BLOCK
