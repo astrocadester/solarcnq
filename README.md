@@ -73,7 +73,6 @@ Graphics records contain dimensions and packed two-bit pixels. The assembly disp
 
 All four revisions contain an indexed sound command interpreter. The vocabulary expands from 14 to 15 to 16 commands. DE points into the command stream; the command dictionary selects a native handler. Event records provide priority and stream pointers, and periodic services update two modulation records.
 
-See [Runtime analysis](docs/RUNTIME-SCAN.md), [Cross-ROM equivalence](docs/CROSS-ROM.md) and [Native RE boundaries](docs/NATIVE-RE-BOUNDARIES.md).
 
 ## Build
 
@@ -94,8 +93,6 @@ build.bat
 Each script prepares output, assembles the selected native sources, verifies all 8192 bytes against the corresponding original cartridge, and packages the MAME ROM set. All four sets build by default. To select one set, use its name with a leading hyphen (for example, `./build.sh -solarcnqp28`).
 
 Generated binaries and listings are placed in `build/`; MAME cartridge packages are placed in `roms/`.
-
-Revision v20261204-0022 passed all four Linux builds. Revisions v20261204-0023 and v20261204-0024 require native regression verification. Windows execution has not been verified.
 
 ## Run in MAME
 
