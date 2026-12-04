@@ -95,7 +95,7 @@ Each script prepares output, assembles the selected native sources, verifies all
 
 Generated binaries and listings are placed in `build/`; MAME cartridge packages are placed in `roms/`.
 
-Revision v20261204-0014 passed all four Linux builds. Revision v20261204-0015 requires a new regression build. Windows execution has not been verified.
+Revision v20261204-0014 passed all four Linux builds. Revision v20261204-0015 passed the first two prototypes but failed the Prototype 39 byte comparison. Revision v20261204-0016 corrects the branch displacement; all four builds require verification. Windows execution has not been verified.
 
 ## Run in MAME
 

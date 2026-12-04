@@ -291,3 +291,18 @@ User confirmed all four builds passed at v20261204-0014 (72361c0). This pass sep
 | solarcnq | 348 | 633 |
 
 Native verification pending.
+
+## Regression correction and bitmap alignment — v20261204-0016
+
+The 0015 Linux build passed solarcnqp and solarcnqp28 but failed solarcnqp39 at one-based file position 1550 ($260D). cmp reports octal 42 versus 41, i.e. original $22 versus generated $21. The JR NZ at $260C has next PC $260E, so its destination is $2630 (ADVANCE_PLAYER), not $262F. Corrected both late sources. Production had not been reached by the failed build.
+
+Bitmap comment columns are calculated per pattern from the widest DB operand, aligning the dimensions and every pixel row without excessive horizontal padding. No bitmap bytes changed.
+
+| Set | Patterns aligned | Pixel rows |
+|---|---:|---:|
+| solarcnqp | 43 | 271 |
+| solarcnqp28 | 56 | 351 |
+| solarcnqp39 | 62 | 333 |
+| solarcnq | 62 | 333 |
+
+All four native builds must be repeated. No new raw-byte classification is claimed in this corrective revision.
