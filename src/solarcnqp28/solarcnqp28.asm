@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3702
 ; Original   : solarcnqp28.bin — SHA-1 90900ec2c1fb9d476db22fd479400a6315230f9f
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0016
+; Revision   : v20261204-0017
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.

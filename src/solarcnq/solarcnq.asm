@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3EA5
 ; Original   : scnquer.bin — SHA-1 3185285687a1b4f643329bea94cba398e1b3ed4b
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0016
+; Revision   : v20261204-0017
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -1715,14 +1715,13 @@ TEXT_SHIPS:
 
 TEXT_PULL_TRIGGER:
         DB      "(PULL TRIGGER)",0
-        DB      $CB ; $2B37
 
 ;*******************************************************************************
 ; Initialize a secondary indexed object slot.
 ;*******************************************************************************
 
 ALLOCATE_SECONDARY_OBJECT:
-        RET     C
+        SET     3,B
         LD      A,($4F1E)
         BIT     5,A
         JP      NZ,$2691
@@ -2046,9 +2045,24 @@ NATIVE_2D60:
 NATIVE_2D68:
         LD      (HL),A
         RET
-        DB      $21,$42,$40,$11,$F8,$3C,$CD,$D8,$36,$21,$46,$40,$11,$04,$3D,$CD ; $2D6A
-        DB      $D8,$36,$21,$0C,$40,$11,$E8,$3C,$CD,$D8,$36,$CD,$46,$31,$1E,$20 ; $2D7A
-        DB      $01,$04,$82 ; $2D8A
+
+;*******************************************************************************
+; Draw three display patterns and prepare numeric display.
+;*******************************************************************************
+
+DRAW_PLAYER_DISPLAY:
+        LD      HL,$4042
+        LD      DE,$3CF8
+        CALL    $36D8
+        LD      HL,$4046
+        LD      DE,$3D04
+        CALL    $36D8
+        LD      HL,$400C
+        LD      DE,$3CE8
+        CALL    $36D8
+        CALL    $3146
+        LD      E,$20
+        LD      BC,$8204
 
 NATIVE_2D8D:
         DI
@@ -2763,15 +2777,13 @@ NATIVE_3156:
         ADD     A,B
         DAA
         LD      (HL),A
-        DB      $C3 ; $315D
+        JP      $2D85
 
 ;*******************************************************************************
 ; Initialize player flags and display state.
 ;*******************************************************************************
 
 INITIALIZE_PLAYER_STATE:
-        ADD     A,L
-        DEC     L
         LD      IX,$4E38
         RES     5,(IX+$00)
         RES     3,(IX+$07)
@@ -2845,14 +2857,13 @@ UNPACK_PLAYER_SELECTION:
         RRA
         AND     $0F
         LD      ($4F21),A
-        DB      $C3,$A8 ; $31D9
+        JP      $2DA8
 
 ;*******************************************************************************
-; PLAYER_SELECTION_VALUES
-; Eight packed decimal selection values.
+; Packed decimal player-selection values.
 ;*******************************************************************************
 PLAYER_SELECTION_VALUES:
-        DB      $2D,$30,$40,$50,$60,$70,$80,$90
+        DB      $30,$40,$50,$60,$70,$80,$90
 
 ;*******************************************************************************
 ; Generate a bit mask by rotating carry.
@@ -3370,14 +3381,15 @@ TEXT_BONUS:
 
 TEXT_EXTRA_SHIP:
         DB      "1 EXTRA SHIP",0
-        DB      $53,$59,$53,$54,$45,$4D ; $3557
+
+TEXT_SYSTEM:
+        DB      "SYSTEM",0
 
 ;*******************************************************************************
 ; Initialize moving-record coordinates and flags.
 ;*******************************************************************************
 
 INITIALIZE_MOVING_RECORDS:
-        NOP
         LD      IX,$4DC0
         LD      B,$10
 
@@ -3446,14 +3458,13 @@ NATIVE_35C1:
         OR      $80
         LD      (IX+$00),A
         RET
-        DB      $ED ; $35CA
 
 ;*******************************************************************************
 ; Shift/add arithmetic using the original register and stack sequence.
 ;*******************************************************************************
 
 SIGNED_SCALE_HELPER:
-        LD      B,H
+        NEG
         LD      C,A
         LD      B,$FF
         LD      E,$00
@@ -3554,18 +3565,17 @@ NATIVE_3655:
 
 NATIVE_367F:
         LD      (IX+$00),$00
-        DB      $DD,$CB,$0A ; $3683
+        SET     7,(IX+$0A)
+        RET
 
-; Three descriptor pointers.
+; Three pattern descriptor pointers.
 MOVING_RECORD_DESCRIPTOR_TABLE:
-        DW      $C9FE
-        DW      $368E
-        DW      $3691
-        DB      $94,$36,$01
+        DW      $368E,$3691,$3694
 
-; Descriptor bytes following the three pointer entries.
 MOVING_RECORD_DESCRIPTOR_BYTES:
-        DB      $01,$40,$01,$01,$80,$01,$01,$C0
+        DB      $01,$01,$40
+        DB      $01,$01,$80
+        DB      $01,$01,$C0
 
 ;*******************************************************************************
 ; Decrement a nonzero record counter.

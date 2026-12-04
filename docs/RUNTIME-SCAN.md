@@ -306,3 +306,9 @@ Bitmap comment columns are calculated per pattern from the widest DB operand, al
 | solarcnq | 62 | 333 |
 
 All four native builds must be repeated. No new raw-byte classification is claimed in this corrective revision.
+
+## Instruction boundary audit — v20261204-0017
+
+User confirmed all four builds passed at 0016 (07ee37a). The late sources now express the complete JP, NEG and indexed SET instructions previously split across raw and classified bytes. The moving-record pointer table begins at $3688; its three descriptors are at $368E, $3691 and $3694. The player-display helper at $2D6A is expressed in native instructions. Existing symbolic references to former split boundaries retain their original numeric addresses until each is audited separately. No runtime behavior change is intended.
+
+Native verification pending.
