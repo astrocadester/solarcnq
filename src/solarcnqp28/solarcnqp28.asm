@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3702
 ; Original   : solarcnqp28.bin — SHA-1 90900ec2c1fb9d476db22fd479400a6315230f9f
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0018
+; Revision   : v20261204-0019
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -63,7 +63,20 @@ RST30_VECTOR:
 
 ; Unclassified cartridge regions (incremental RE).
 UNCLASSIFIED_2019:
-        DB      $00,$90,$20 ; $2019
+
+;*******************************************************************************
+; Zero byte preceding the interrupt vector.
+;*******************************************************************************
+
+HEADER_PREFIX:
+        DB      $00
+
+;*******************************************************************************
+; Interrupt vector address.
+;*******************************************************************************
+
+IRQ_VECTOR_WORD:
+        DW      $2090
 
 ;*******************************************************************************
 ; Clear parameter RAM, obtain menu input and initialize player settings.
@@ -314,7 +327,13 @@ NATIVE_21BC:
         ADD     HL,BC
         LD      (HL),A
         RET
-        DB      $40,$50,$54,$55 ; $21D9
+
+;*******************************************************************************
+; Four video values preceding the game entry.
+;*******************************************************************************
+
+VIDEO_VALUES:
+        DB      $40,$50,$54,$55
 
 NATIVE_21DD:
         LD      A,($4F25)
@@ -517,10 +536,54 @@ NATIVE_25AE:
         LD      HL,$4F40
         SET     3,(HL)
         RET
-        DB      $0F,$25,$0F,$24,$1F,$13,$3F,$0C,$54,$97,$2F,$55,$24,$26,$56,$9B ; $25E2
-        DB      $2F,$57,$28,$26,$58,$9F,$2F,$59,$2C,$26,$5A,$A3,$2F,$5B,$30,$26 ; $25F2
-        DB      $4F,$BA,$2E,$50,$9D,$2E,$51,$1E,$26,$41,$49,$26,$06,$89,$22,$42 ; $2602
-        DB      $5D,$25,$43,$C1,$2A,$0E,$DD,$21,$04,$DD,$21,$C0 ; $2612
+
+;*******************************************************************************
+; Indexed direction masks.
+;*******************************************************************************
+
+DIRECTION_MASKS:
+        DB      $0F,$25,$0F,$24,$1F,$13,$3F,$0C
+
+;*******************************************************************************
+; BIOS event dispatch records.
+;*******************************************************************************
+
+GAME_DOIT_TABLE:
+        DB      $54
+        DW      $2F97
+        DB      $55
+        DW      $2624
+        DB      $56
+        DW      $2F9B
+        DB      $57
+        DW      $2628
+        DB      $58
+        DW      $2F9F
+        DB      $59
+        DW      $262C
+        DB      $5A
+        DW      $2FA3
+        DB      $5B
+        DW      $2630
+        DB      $4F
+        DW      $2EBA
+        DB      $50
+        DW      $2E9D
+        DB      $51
+        DW      $261E
+        DB      $41
+        DW      $2649
+        DB      $06
+        DW      $2289
+        DB      $42
+        DW      $255D
+        DB      $43
+        DW      $2AC1
+        DB      $0E
+        DW      $21DD
+        DB      $04
+        DW      $21DD
+        DB      ENDx
 
 ;*******************************************************************************
 ; Decrement all BIOS counters.

@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3EA5
 ; Original   : solarcnqp39.bin — SHA-1 eba87f0296ff0759eb25a094ea98fd05d9eb91b6
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0018
+; Revision   : v20261204-0019
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -442,11 +442,35 @@ GAME_ENTRY:
 
 NATIVE_2264:
         LD      (DE),A
-        DB      $FF,$00,$17,$B0,$00,$08,$19,$40,$23,$05,$DA,$20,$05,$78,$2A,$1D ; $2265
-        DB      $00,$00,$A0,$58,$AA,$1D,$10,$08,$80,$40,$00,$35,$3C,$4B,$2C,$EE ; $2275
-        DB      $22,$1D,$28,$54,$3C,$04,$00,$1D,$64,$54,$14,$04,$FF,$35,$00,$10 ; $2285
-        DB      $06,$F4,$22,$35,$98,$10,$0E,$00,$23,$05,$C3,$27,$05,$E2,$30,$7B ; $2295
-        DB      $01,$42,$4F,$19,$91,$25,$37,$00,$4A,$4E,$81,$2F,$4F ; $22A5
+
+;*******************************************************************************
+; Initialize video, palette and game display through the BIOS macro interpreter.
+;*******************************************************************************
+
+INITIALIZE_GAME_DISPLAY_UPI:
+        RST     $38
+        DB      INTPC
+        DB      SETOUT+1
+        DB      $B0,$00,$08
+        DB      COLSET+1
+        DW      $2340
+        DB      RCALL+1
+        DW      $20DA
+        DB      RCALL+1
+        DW      $2A78
+        DB      RECTAN+1
+        DB      $00,$00,$A0,$58,$AA
+        DB      RECTAN+1
+        DB      $10,$08,$80,$40,$00
+        DB      STRDIS+1
+        DB      $3C,$4B,$2C
+        DW      $22EE
+        DB      RECTAN+1
+        DB      $28,$54,$3C,$04,$00
+        DB      RECTAN+1
+        DB      $64,$54,$14,$04,$FF
+        DB      $35,$00,$10,$06,$F4,$22,$35,$98,$10,$0E,$00,$23,$05,$C3,$27,$05 ; $2292
+        DB      $E2,$30,$7B,$01,$42,$4F,$19,$91,$25,$37,$00,$4A,$4E,$81,$2F,$4F ; $22A2
 
 ;*******************************************************************************
 ; Display selected value, set video ports, service input and sound in foreground.
@@ -1793,9 +1817,31 @@ CLEAR_DISPLAY_RAM:
         RST     $38
         DB      FILL+1,$00,$40,$25,$0F,$00
         JP      $3E36
-        DB      $FF,$00,$35,$58,$16,$24,$14,$2B,$37,$90,$12,$64,$01,$2F,$4F,$35 ; $2A83
-        DB      $28,$16,$2C,$22,$2B,$35,$30,$43,$2C,$1B,$2B,$35,$30,$2D,$28,$57 ; $2A93
-        DB      $35,$05,$DE,$2A ; $2AA3
+
+;*******************************************************************************
+; Display player, planet, ships and extra-ship text through the BIOS.
+;*******************************************************************************
+
+DRAW_PLAYER_STATUS_UPI:
+        RST     $38
+        DB      INTPC
+        DB      STRDIS+1
+        DB      $58,$16,$24
+        DW      $2B14
+        DB      DISNUM+1
+        DB      $90,$12,$64,$01
+        DW      $4F2F
+        DB      STRDIS+1
+        DB      $28,$16,$2C
+        DW      $2B22
+        DB      STRDIS+1
+        DB      $30,$43,$2C
+        DW      $2B1B
+        DB      STRDIS+1
+        DB      $30,$2D,$28
+        DW      $3557
+        DB      RCALL+1
+        DW      $2ADE
 
 ;*******************************************************************************
 ; Display player status values, draw rectangle and prompt text.

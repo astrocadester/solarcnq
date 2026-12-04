@@ -325,3 +325,16 @@ User confirmed all four builds passed at 0017 (a801e45). This pass recovers nati
 | solarcnq | 450 | 134 |
 
 Native verification pending.
+
+## BIOS macro stream recovery — v20261204-0019
+
+User confirmed all four builds passed at 0018 (bcfea15). This pass separates additional BIOS macro commands, inline display operands and early prototype dispatch records. Stream layouts are accepted only when each opcode and operand count agrees with the original bytes; unresolved mixed boundaries remain raw.
+
+| Set | New bytes | Remaining raw bytes |
+|---|---:|---:|
+| solarcnqp | 79 | 3167 |
+| solarcnqp28 | 67 | 3226 |
+| solarcnqp39 | 81 | 53 |
+| solarcnq | 81 | 53 |
+
+Native verification pending.
