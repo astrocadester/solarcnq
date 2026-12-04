@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3EA5
 ; Original   : scnquer.bin — SHA-1 3185285687a1b4f643329bea94cba398e1b3ed4b
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0020
+; Revision   : v20261204-0021
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -1778,8 +1778,14 @@ NATIVE_2A1E:
         LD      HL,$2A2A
         DI
         JP      $36CB
-        DB      $20,$DE,$06,$2F,$2A,$02,$06,$0A,$AA,$2A,$AA,$AF,$FE,$AF,$FE,$2A ; $2A2A
-        DB      $AA,$0A,$AA ; $2A3A
+
+;*******************************************************************************
+; Native pattern copy descriptor at the foreground display entry.
+;*******************************************************************************
+PLAYER_DISPLAY_DESCRIPTOR:
+        DB      $20,$DE
+        DW      $2F06,$022A
+        DB      $06,$0A,$AA,$2A,$AA,$AF,$FE,$AF,$FE,$2A,$AA,$0A,$AA ; $2A30
 
 ;*******************************************************************************
 ; BIOS macro stream for player display.

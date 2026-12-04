@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3702
 ; Original   : solarcnqp28.bin — SHA-1 90900ec2c1fb9d476db22fd479400a6315230f9f
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0020
+; Revision   : v20261204-0021
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -437,24 +437,178 @@ NATIVE_243B:
         SUB     $32
         JR      NC,NATIVE_243B
         RET
-        DB      $58,$54,$50,$4C,$DD,$21,$E6,$4E,$DD,$4E,$07,$CB,$79,$C0,$DD,$46 ; $2441
-        DB      $00,$CB,$78,$C8,$CB,$70,$C2,$05,$25,$CB,$68,$C2,$20,$25,$CB,$59 ; $2451
-        DB      $C2,$20,$25,$0E,$00,$FD,$21,$60,$4E,$D9,$FD,$7E,$03,$DD,$96,$03 ; $2461
-        DB      $30,$02,$ED,$44,$57,$FD,$7E,$05,$DD,$96,$05,$30,$02,$ED,$44,$67 ; $2471
-        DB      $2E,$40,$5D,$CB,$3C,$28,$0C,$CB,$3A,$20,$F8,$CB,$3D,$CB,$3C,$20 ; $2481
-        DB      $FA,$18,$06,$CB,$3B,$CB,$3A,$20,$FA,$E5,$D9,$D1,$2A,$E8,$4E,$FD ; $2491
-        DB      $7E,$03,$94,$DC,$45,$25,$C6,$04,$FE,$08,$38,$0F,$19,$7C,$FE,$A0 ; $24A1
-        DB      $30,$64,$DD,$BE,$03,$28,$01,$0C,$22,$E8,$4E,$D9,$D5,$D9,$D1,$2A ; $24B1
-        DB      $EA,$4E,$FD,$7E,$05,$94,$DC,$45,$25,$C6,$02,$FE,$04,$38,$13,$19 ; $24C1
-        DB      $7C,$FE,$08,$38,$41,$FE,$57,$30,$3D,$DD,$BE,$05,$28,$01,$0C,$22 ; $24D1
-        DB      $EA,$4E,$0D,$F8,$CD,$44,$2A,$DD,$7E,$00,$E6,$03,$DD,$5E,$03,$DD ; $24E1
-        DB      $56,$05,$01,$07,$00,$DD,$CB,$00,$76,$21,$08,$39,$28,$03,$21,$10 ; $24F1
-        DB      $39,$C3,$5A,$26,$DD,$CB,$07,$9E,$DD,$36,$06,$04,$DD,$34,$00,$DD ; $2501
-        DB      $7E,$00,$E6,$03,$20,$D1,$DD,$36,$00,$00,$DD,$CB,$07,$FE,$C9,$DD ; $2511
-        DB      $35,$01,$CD,$A6,$2B,$21,$40,$4F,$CB,$E6,$CD,$52,$2A,$CD,$4D,$25 ; $2521
-        DB      $CD,$54,$31,$11,$10,$09,$CD,$50,$25,$CD,$A9,$2D,$01,$06,$00,$CD ; $2531
-        DB      $8A,$2E,$18,$A3,$7A,$2F,$57,$7B,$2F,$5F,$13,$C9,$11,$09,$07,$DD ; $2541
-        DB      $21,$E6,$4E,$62,$6B,$DD,$4E,$03,$DD,$46,$05,$C9,$06,$00 ; $2551
+        DB      $58,$54,$50,$4C ; $2441
+
+;*******************************************************************************
+; Update tracked object coordinates and state.
+;*******************************************************************************
+
+UPDATE_TRACKED_OBJECT:
+        LD      IX,$4EE6
+        LD      C,(IX+$07)
+        BIT     7,C
+        RET     NZ
+        LD      B,(IX+$00)
+        BIT     7,B
+        RET     Z
+        BIT     6,B
+        JP      NZ,NATIVE_2505
+        BIT     5,B
+        JP      NZ,NATIVE_2520
+        BIT     3,C
+        JP      NZ,NATIVE_2520
+        LD      C,$00
+        LD      IY,$4E60
+        EXX     
+        LD      A,(IY+$03)
+        SUB     (IX+$03)
+        JR      NC,NATIVE_2475
+        NEG     
+
+NATIVE_2475:
+        LD      D,A
+        LD      A,(IY+$05)
+        SUB     (IX+$05)
+        JR      NC,NATIVE_2480
+        NEG     
+
+NATIVE_2480:
+        LD      H,A
+        LD      L,$40
+        LD      E,L
+
+NATIVE_2484:
+        SRL     H
+        JR      Z,NATIVE_2494
+        SRL     D
+        JR      NZ,NATIVE_2484
+
+NATIVE_248C:
+        SRL     L
+        SRL     H
+        JR      NZ,NATIVE_248C
+        JR      NATIVE_249A
+
+NATIVE_2494:
+        SRL     E
+        SRL     D
+        JR      NZ,NATIVE_2494
+
+NATIVE_249A:
+        PUSH    HL
+        EXX     
+        POP     DE
+        LD      HL,($4EE8)
+        LD      A,(IY+$03)
+        SUB     H
+        CALL    C,NATIVE_2545
+        ADD     A,$04
+        CP      $08
+        JR      C,NATIVE_24BC
+        ADD     HL,DE
+        LD      A,H
+        CP      $A0
+        JR      NC,NATIVE_2517
+        CP      (IX+$03)
+        JR      Z,NATIVE_24B9
+        INC     C
+
+NATIVE_24B9:
+        LD      ($4EE8),HL
+
+NATIVE_24BC:
+        EXX     
+        PUSH    DE
+        EXX     
+        POP     DE
+        LD      HL,($4EEA)
+        LD      A,(IY+$05)
+        SUB     H
+        CALL    C,NATIVE_2545
+        ADD     A,$02
+        CP      $04
+        JR      C,NATIVE_24E3
+        ADD     HL,DE
+        LD      A,H
+        CP      $08
+        JR      C,NATIVE_2517
+        CP      $57
+        JR      NC,NATIVE_2517
+        CP      (IX+$05)
+        JR      Z,NATIVE_24E0
+        INC     C
+
+NATIVE_24E0:
+        LD      ($4EEA),HL
+
+NATIVE_24E3:
+        DEC     C
+        RET     M
+        CALL    NATIVE_2A44
+
+NATIVE_24E8:
+        LD      A,(IX+$00)
+        AND     $03
+        LD      E,(IX+$03)
+        LD      D,(IX+$05)
+        LD      BC,$0007
+        BIT     6,(IX+$00)
+        LD      HL,$3908
+        JR      Z,NATIVE_2502
+        LD      HL,$3910
+
+NATIVE_2502:
+        JP      $265A
+
+NATIVE_2505:
+        RES     3,(IX+$07)
+        LD      (IX+$06),$04
+        INC     (IX+$00)
+        LD      A,(IX+$00)
+        AND     $03
+        JR      NZ,NATIVE_24E8
+
+NATIVE_2517:
+        LD      (IX+$00),$00
+        SET     7,(IX+$07)
+        RET     
+
+NATIVE_2520:
+        DEC     (IX+$01)
+        CALL    UPDATE_PLAYER_MOVEMENT
+        LD      HL,$4F40
+        SET     4,(HL)
+        CALL    NATIVE_2A52
+        CALL    NATIVE_254D
+        CALL    NATIVE_3154
+        LD      DE,$0910
+        CALL    NATIVE_2550
+        CALL    NATIVE_2DA9
+        LD      BC,$0006
+        CALL    $2E8A
+        JR      NATIVE_24E8
+
+NATIVE_2545:
+        LD      A,D
+        CPL     
+        LD      D,A
+        LD      A,E
+        CPL     
+        LD      E,A
+        INC     DE
+        RET     
+
+NATIVE_254D:
+        LD      DE,$0709
+
+NATIVE_2550:
+        LD      IX,$4EE6
+        LD      H,D
+        LD      L,E
+        LD      C,(IX+$03)
+        LD      B,(IX+$05)
+        RET     
+        DB      $06,$00 ; $255D
 
 NATIVE_255F:
         LD      A,($4F0D)
@@ -621,8 +775,25 @@ SELECT_PLAYER_DIRECTION:
         OR      B
         LD      (HL),A
         RET     
-        DB      $21,$12,$4F,$CB,$CE,$C9,$01,$89,$22,$51,$56,$26,$C0,$FF,$11,$0F ; $2649
-        DB      $C9 ; $2659
+
+;*******************************************************************************
+; Set pending game-state bit.
+;*******************************************************************************
+
+SET_PENDING_GAME_FLAG:
+        LD      HL,$4F12
+        SET     1,(HL)
+        RET     
+        DB      $01,$89,$22,$51,$56,$26,$C0 ; $264F
+
+;*******************************************************************************
+; Decrement selected BIOS counters.
+;*******************************************************************************
+
+SERVICE_SELECTED_COUNTERS:
+        RST     $38
+        DB      DECCTS+1,$0F
+        RET     
 
 ;*******************************************************************************
 ; Update indexed coordinates and record flags.
@@ -675,13 +846,99 @@ NATIVE_2683:
         INC     HL
         LD      (HL),D
         RET
-        DB      $21,$C4,$4A,$0E,$04,$06,$03,$E5,$EB,$CF,$28,$FD,$FF,$5D,$F5,$26 ; $2692
-        DB      $EB,$11,$28,$00,$77,$19,$77,$19,$77,$19,$77,$1E,$C8,$19,$10,$E8 ; $26A2
-        DB      $E1,$23,$0D,$20,$E0,$C9,$21,$54,$40,$0E,$08,$06,$10,$E5,$D9,$E1 ; $26B2
-        DB      $FF,$77,$00,$E6,$07,$3C,$47,$11,$28,$00,$19,$10,$FD,$CF,$3C,$47 ; $26C2
-        DB      $CF,$28,$FD,$07,$07,$10,$FC,$77,$D9,$23,$23,$10,$E0,$11,$20,$01 ; $26D2
-        DB      $19,$0D,$20,$D7,$C9,$21,$10,$4F,$06,$03,$FF,$77,$00,$E6,$FB,$77 ; $26E2
-        DB      $23,$10,$F7,$C9,$A0,$A5,$AF ; $26F2
+
+;*******************************************************************************
+; Initialize screen rows and randomized values.
+;*******************************************************************************
+
+INITIALIZE_DISPLAY_ROWS:
+        LD      HL,$4AC4
+        LD      C,$04
+
+NATIVE_2697:
+        LD      B,$03
+        PUSH    HL
+
+NATIVE_269A:
+        EX      DE,HL
+
+NATIVE_269B:
+        RST     $08
+        JR      Z,NATIVE_269B
+        RST     $38
+        DB      INDEXB+1
+        DW      $26F5
+        EX      DE,HL
+        LD      DE,$0028
+        LD      (HL),A
+        ADD     HL,DE
+        LD      (HL),A
+        ADD     HL,DE
+        LD      (HL),A
+        ADD     HL,DE
+        LD      (HL),A
+        LD      E,$C8
+        ADD     HL,DE
+        DJNZ    NATIVE_269A
+        POP     HL
+        INC     HL
+        DEC     C
+        JR      NZ,NATIVE_2697
+        RET     
+        LD      HL,$4054
+        LD      C,$08
+
+NATIVE_26BD:
+        LD      B,$10
+
+NATIVE_26BF:
+        PUSH    HL
+        EXX     
+        POP     HL
+        RST     $38
+        DB      RANGED+1,$00
+        AND     $07
+        INC     A
+        LD      B,A
+        LD      DE,$0028
+
+NATIVE_26CC:
+        ADD     HL,DE
+        DJNZ    NATIVE_26CC
+        RST     $08
+        INC     A
+        LD      B,A
+
+NATIVE_26D2:
+        RST     $08
+        JR      Z,NATIVE_26D2
+
+NATIVE_26D5:
+        RLCA    
+        RLCA    
+        DJNZ    NATIVE_26D5
+        LD      (HL),A
+        EXX     
+        INC     HL
+        INC     HL
+        DJNZ    NATIVE_26BF
+        LD      DE,$0120
+        ADD     HL,DE
+        DEC     C
+        JR      NZ,NATIVE_26BD
+        RET     
+        LD      HL,$4F10
+        LD      B,$03
+
+NATIVE_26EC:
+        RST     $38
+        DB      RANGED+1,$00
+        AND     $FB
+        LD      (HL),A
+        INC     HL
+        DJNZ    NATIVE_26EC
+        RET     
+        DB      $A0,$A5,$AF ; $26F6
 
 NATIVE_26F9:
         SET     2,B
@@ -711,41 +968,215 @@ NATIVE_2728:
         RET     NC
         ADD     A,$0B
         RET
-        DB      $CD,$53,$28,$47,$DD,$4E,$06,$CB,$79,$C0,$CB,$78,$C8,$CB,$70,$C2 ; $2732
-        DB      $EB,$27,$CB,$68,$C2,$06,$28,$CB,$59,$C2,$06,$28,$E6,$0C,$57,$DD ; $2742
-        DB      $7E,$04,$FE,$2E,$38,$04,$D6,$5C,$ED,$44,$D6,$12,$1E,$77,$38,$0E ; $2752
-        DB      $D6,$06,$1E,$57,$38,$08,$D6,$06,$1E,$37,$38,$02,$1E,$17,$DD,$7E ; $2762
-        DB      $03,$BB,$30,$02,$CB,$E0,$CB,$60,$20,$14,$16,$0C,$FE,$38,$38,$0E ; $2772
-        DB      $16,$08,$FE,$58,$38,$08,$16,$04,$FE,$78,$38,$02,$16,$00,$78,$E6 ; $2782
-        DB      $F3,$B2,$DD,$77,$00,$78,$E6,$0C,$BA,$28,$03,$DD,$35,$04,$7A,$1F ; $2792
-        DB      $1F,$FF,$5D,$6B,$28,$CB,$60,$28,$02,$ED,$44,$5F,$17,$16,$00,$30 ; $27A2
-        DB      $01,$15,$2A,$FA,$4E,$19,$7C,$CB,$60,$16,$94,$28,$02,$16,$90,$BA ; $27B2
-        DB      $30,$39,$DD,$BE,$03,$22,$FA,$4E,$C8,$CD,$44,$2A,$DD,$7E,$00,$E6 ; $27C2
-        DB      $0F,$DD,$5E,$03,$DD,$56,$04,$01,$06,$00,$DD,$CB,$00,$76,$21,$18 ; $27D2
-        DB      $39,$28,$03,$21,$38,$39,$C3,$5A,$26,$DD,$CB,$06,$9E,$DD,$36,$05 ; $27E2
-        DB      $04,$DD,$34,$00,$DD,$7E,$00,$E6,$03,$20,$D1,$DD,$36,$00,$00,$DD ; $27F2
-        DB      $CB,$06,$FE,$C9,$DD,$35,$01,$20,$08,$21,$0D,$4F,$CB,$CE,$CD,$74 ; $2802
-        DB      $28,$CD,$97,$2B,$21,$41,$4F,$CB,$E6,$CD,$52,$2A,$CD,$32,$28,$CD ; $2812
-        DB      $54,$31,$CD,$46,$28,$CD,$A9,$2D,$01,$07,$00,$CD,$8A,$2E,$18,$9C ; $2822
-        DB      $CD,$53,$28,$1F,$1F,$E6,$03,$FF,$5B,$63,$28,$62,$6B,$DD,$4E,$03 ; $2832
-        DB      $DD,$46,$04,$C9,$CD,$53,$28,$1F,$1F,$E6,$03,$FF,$5B,$5B,$28,$18 ; $2842
-        DB      $EA,$DD,$21,$F8,$4E,$DD,$7E,$00,$C9,$0D,$09,$0F,$09,$11,$09,$13 ; $2852
-        DB      $09,$06,$03,$08,$05,$0A,$07,$0C,$09,$F8,$F0,$E8,$E0,$21,$7B,$28 ; $2862
-        DB      $18,$03,$21,$80,$28,$F3,$C3,$C4,$33,$20,$DE,$06,$85,$28,$20,$DE ; $2872
-        DB      $06,$8D,$28,$01,$06,$3F,$3F,$FF,$FF,$3F,$3F,$01,$06,$22,$22,$88 ; $2882
-        DB      $88,$22,$11,$19,$7D,$21,$05,$E7,$28,$17,$B8,$00,$C8,$05,$F2,$28 ; $2892
-        DB      $35,$23,$00,$4C,$4D,$29,$05,$16,$29,$35,$0A,$36,$54,$40,$29,$05 ; $28A2
-        DB      $60,$2E,$7B,$01,$42,$4F,$05,$23,$29,$05,$E7,$28,$35,$1E,$0C,$D4 ; $28B2
-        DB      $4A,$29,$05,$60,$2E,$7B,$01,$41,$4F,$05,$27,$29,$05,$E7,$28,$7B ; $28C2
-        DB      $80,$DE,$4F,$37,$40,$00,$04,$01,$25,$4F,$05,$6C,$2B,$7B,$08,$12 ; $28D2
-        DB      $4F,$05,$AF,$2B,$08,$F3,$FF,$1B,$00,$40,$20,$0F,$00,$C3,$90,$36 ; $28E2
-        DB      $21,$36,$4F,$CB,$6E,$CB,$AE,$C0,$06,$04,$3A,$F3,$4F,$3C,$4F,$21 ; $28F2
-        DB      $25,$4F,$7E,$3C,$B9,$38,$02,$3E,$01,$77,$CD,$B2,$2E,$7E,$A7,$C0 ; $2902
-        DB      $10,$E8,$FF,$78,$0E,$48,$11,$48,$19,$3A,$25,$4F,$F6,$30,$FF,$32 ; $2912
-        DB      $C9,$16,$60,$18,$02,$16,$34,$FF,$51,$02,$D5,$CD,$93,$36,$D1,$3A ; $2922
-        DB      $25,$4F,$C6,$0F,$4F,$ED,$78,$CB,$67,$C0,$15,$20,$EA,$C9,$47,$45 ; $2932
-        DB      $54,$20,$52,$45,$41,$44,$59,$00,$47,$4F,$00,$50,$4C,$41,$59,$45 ; $2942
-        DB      $52,$00,$55,$50,$00 ; $2952
+
+;*******************************************************************************
+; Update object position, direction and state.
+;*******************************************************************************
+
+UPDATE_PRIMARY_TRACKED_OBJECT:
+        CALL    NATIVE_2853
+        LD      B,A
+        LD      C,(IX+$06)
+        BIT     7,C
+        RET     NZ
+        BIT     7,B
+        RET     Z
+        BIT     6,B
+        JP      NZ,NATIVE_27EB
+        BIT     5,B
+        JP      NZ,NATIVE_2806
+        BIT     3,C
+        JP      NZ,NATIVE_2806
+        AND     $0C
+        LD      D,A
+        LD      A,(IX+$04)
+        CP      $2E
+        JR      C,NATIVE_275C
+        SUB     $5C
+        NEG     
+
+NATIVE_275C:
+        SUB     $12
+        LD      E,$77
+        JR      C,NATIVE_2770
+        SUB     $06
+        LD      E,$57
+        JR      C,NATIVE_2770
+        SUB     $06
+        LD      E,$37
+        JR      C,NATIVE_2770
+        LD      E,$17
+
+NATIVE_2770:
+        LD      A,(IX+$03)
+        CP      E
+        JR      NC,NATIVE_2778
+        SET     4,B
+
+NATIVE_2778:
+        BIT     4,B
+        JR      NZ,NATIVE_2790
+        LD      D,$0C
+        CP      $38
+        JR      C,NATIVE_2790
+        LD      D,$08
+        CP      $58
+        JR      C,NATIVE_2790
+        LD      D,$04
+        CP      $78
+        JR      C,NATIVE_2790
+        LD      D,$00
+
+NATIVE_2790:
+        LD      A,B
+        AND     $F3
+        OR      D
+        LD      (IX+$00),A
+        LD      A,B
+        AND     $0C
+        CP      D
+        JR      Z,NATIVE_27A0
+        DEC     (IX+$04)
+
+NATIVE_27A0:
+        LD      A,D
+        RRA     
+        RRA     
+        RST     $38
+        DB      INDEXB+1
+        DW      $286B
+        BIT     4,B
+        JR      Z,NATIVE_27AD
+        NEG     
+
+NATIVE_27AD:
+        LD      E,A
+        RLA     
+        LD      D,$00
+        JR      NC,NATIVE_27B4
+        DEC     D
+
+NATIVE_27B4:
+        LD      HL,($4EFA)
+        ADD     HL,DE
+        LD      A,H
+        BIT     4,B
+        LD      D,$94
+        JR      Z,NATIVE_27C1
+        LD      D,$90
+
+NATIVE_27C1:
+        CP      D
+        JR      NC,NATIVE_27FD
+        CP      (IX+$03)
+        LD      ($4EFA),HL
+        RET     Z
+        CALL    NATIVE_2A44
+
+NATIVE_27CE:
+        LD      A,(IX+$00)
+        AND     $0F
+        LD      E,(IX+$03)
+        LD      D,(IX+$04)
+        LD      BC,$0006
+        BIT     6,(IX+$00)
+        LD      HL,$3918
+        JR      Z,NATIVE_27E8
+        LD      HL,$3938
+
+NATIVE_27E8:
+        JP      $265A
+
+NATIVE_27EB:
+        RES     3,(IX+$06)
+        LD      (IX+$05),$04
+        INC     (IX+$00)
+        LD      A,(IX+$00)
+        AND     $03
+        JR      NZ,NATIVE_27CE
+
+NATIVE_27FD:
+        LD      (IX+$00),$00
+        SET     7,(IX+$06)
+        RET     
+
+NATIVE_2806:
+        DEC     (IX+$01)
+        JR      NZ,NATIVE_2813
+        LD      HL,$4F0D
+        SET     1,(HL)
+        CALL    NATIVE_2874
+
+NATIVE_2813:
+        CALL    NATIVE_2B97
+        LD      HL,$4F41
+        SET     4,(HL)
+        CALL    NATIVE_2A52
+        CALL    NATIVE_2832
+        CALL    NATIVE_3154
+        CALL    NATIVE_2846
+        CALL    NATIVE_2DA9
+        LD      BC,$0007
+        CALL    $2E8A
+        JR      NATIVE_27CE
+
+NATIVE_2832:
+        CALL    NATIVE_2853
+        RRA     
+        RRA     
+        AND     $03
+        RST     $38
+        DB      INDEXW+1
+        DW      $2863
+
+NATIVE_283D:
+        LD      H,D
+        LD      L,E
+        LD      C,(IX+$03)
+        LD      B,(IX+$04)
+        RET     
+
+NATIVE_2846:
+        CALL    NATIVE_2853
+        RRA     
+        RRA     
+        AND     $03
+        RST     $38
+        DB      INDEXW+1
+        DW      $285B
+        JR      NATIVE_283D
+
+NATIVE_2853:
+        LD      IX,$4EF8
+        LD      A,(IX+$00)
+        RET     
+        DB      $0D,$09,$0F,$09,$11,$09,$13,$09,$06,$03,$08,$05,$0A,$07,$0C,$09 ; $285B
+        DB      $F8,$F0,$E8,$E0 ; $286B
+
+NATIVE_286F:
+        LD      HL,$287B
+        JR      NATIVE_2877
+
+NATIVE_2874:
+        LD      HL,$2880
+
+NATIVE_2877:
+        DI      
+        JP      $33C4
+        DB      $20,$DE,$06,$85,$28,$20,$DE,$06,$8D,$28,$01,$06,$3F,$3F,$FF,$FF ; $287B
+        DB      $3F,$3F,$01,$06,$22,$22,$88,$88,$22,$11,$19,$7D,$21,$05,$E7,$28 ; $288B
+        DB      $17,$B8,$00,$C8,$05,$F2,$28,$35,$23,$00,$4C,$4D,$29,$05,$16,$29 ; $289B
+        DB      $35,$0A,$36,$54,$40,$29,$05,$60,$2E,$7B,$01,$42,$4F,$05,$23,$29 ; $28AB
+        DB      $05,$E7,$28,$35,$1E,$0C,$D4,$4A,$29,$05,$60,$2E,$7B,$01,$41,$4F ; $28BB
+        DB      $05,$27,$29,$05,$E7,$28,$7B,$80,$DE,$4F,$37,$40,$00,$04,$01,$25 ; $28CB
+        DB      $4F,$05,$6C,$2B,$7B,$08,$12,$4F,$05,$AF,$2B,$08,$F3,$FF,$1B,$00 ; $28DB
+        DB      $40,$20,$0F,$00,$C3,$90,$36,$21,$36,$4F,$CB,$6E,$CB,$AE,$C0,$06 ; $28EB
+        DB      $04,$3A,$F3,$4F,$3C,$4F,$21,$25,$4F,$7E,$3C,$B9,$38,$02,$3E,$01 ; $28FB
+        DB      $77,$CD,$B2,$2E,$7E,$A7,$C0,$10,$E8,$FF,$78,$0E,$48,$11,$48,$19 ; $290B
+        DB      $3A,$25,$4F,$F6,$30,$FF,$32,$C9,$16,$60,$18,$02,$16,$34,$FF,$51 ; $291B
+        DB      $02,$D5,$CD,$93,$36,$D1,$3A,$25,$4F,$C6,$0F,$4F,$ED,$78,$CB,$67 ; $292B
+        DB      $C0,$15,$20,$EA,$C9,$47,$45,$54,$20,$52,$45,$41,$44,$59,$00,$47 ; $293B
+        DB      $4F,$00,$50,$4C,$41,$59,$45,$52,$00,$55,$50,$00 ; $294B
 
 NATIVE_2957:
         SET     3,B
@@ -773,15 +1204,74 @@ NATIVE_2957:
         DB      $34,$00,$DD,$7E,$00,$E6,$03,$20,$D1,$DD,$36,$00,$00,$DD,$CB,$06 ; $2A10
         DB      $FE,$C9,$21,$42,$4F,$CB,$DE,$CD,$52,$2A,$CD,$5D,$2A,$CD,$54,$31 ; $2A20
         DB      $21,$13,$09,$11,$0F,$09,$CD,$63,$2A,$CD,$A9,$2D,$01,$05,$00,$CD ; $2A30
-        DB      $8A,$2E,$18,$A6,$78,$E6,$FC,$4F,$78,$3C,$E6,$03,$B1,$DD,$77,$00 ; $2A40
-        DB      $47,$C9,$DD,$7E,$00,$E6,$F0,$F6,$40,$DD,$77,$00,$C9,$21,$0C,$09 ; $2A50
-        DB      $11,$08,$05,$DD,$21,$D5,$4E,$DD,$4E,$02,$DD,$46,$04,$C9,$D9,$16 ; $2A60
-        DB      $00,$CD,$8F,$2A,$21,$9E,$2A,$19,$0F,$0F,$0F,$E6,$1F,$FF,$5C,$5F ; $2A70
-        DB      $3A,$11,$4F,$3C,$21,$00,$00,$19,$3D,$20,$FC,$E5,$D9,$D1,$C9,$21 ; $2A80
-        DB      $36,$4F,$CB,$7E,$5A,$C0,$1E,$08,$CB,$76,$C8,$1E,$10,$C9,$01,$01 ; $2A90
-        DB      $01,$01,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$03,$03,$03 ; $2AA0
-        DB      $03,$03,$04,$04,$04,$04,$05,$05,$06,$07,$08,$09,$0A,$0C,$10,$15 ; $2AB0
-        DB      $20 ; $2AC0
+        DB      $8A,$2E,$18,$A6 ; $2A40
+
+NATIVE_2A44:
+        LD      A,B
+        AND     $FC
+        LD      C,A
+        LD      A,B
+        INC     A
+        AND     $03
+        OR      C
+        LD      (IX+$00),A
+        LD      B,A
+        RET     
+
+NATIVE_2A52:
+        LD      A,(IX+$00)
+        AND     $F0
+        OR      $40
+        LD      (IX+$00),A
+        RET     
+
+NATIVE_2A5D:
+        LD      HL,$090C
+        LD      DE,$0508
+        LD      IX,$4ED5
+        LD      C,(IX+$02)
+        LD      B,(IX+$04)
+        RET     
+
+NATIVE_2A6E:
+        EXX     
+        LD      D,$00
+        CALL    NATIVE_2A8F
+        LD      HL,$2A9E
+        ADD     HL,DE
+        RRCA    
+        RRCA    
+        RRCA    
+        AND     $1F
+        RST     $38
+        DB      INDEXB
+        LD      E,A
+        LD      A,($4F11)
+        INC     A
+        LD      HL,$0000
+
+NATIVE_2A87:
+        ADD     HL,DE
+        DEC     A
+        JR      NZ,NATIVE_2A87
+        PUSH    HL
+        EXX     
+        POP     DE
+        RET     
+
+NATIVE_2A8F:
+        LD      HL,$4F36
+        BIT     7,(HL)
+        LD      E,D
+        RET     NZ
+        LD      E,$08
+        BIT     6,(HL)
+        RET     Z
+        LD      E,$10
+        RET     
+        DB      $01,$01,$01,$01,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$03 ; $2A9E
+        DB      $03,$03,$03,$03,$04,$04,$04,$04,$05,$05,$06,$07,$08,$09,$0A,$0C ; $2AAE
+        DB      $10,$15,$20 ; $2ABE
 
 NATIVE_2AC1:
         LD      IX,$4E60
@@ -898,8 +1388,24 @@ NATIVE_2B6C:
         LD      E,$28
         LD      C,$04
         JR      NATIVE_2B9E
-        DB      $21,$44,$40,$11,$F6,$3B,$CD,$D1,$33,$21,$22,$40,$11,$56,$3C,$CD ; $2B82
-        DB      $D1,$33,$CD,$A6,$2B,$3A,$F9,$4E,$1E,$80,$0E,$08 ; $2B92
+
+;*******************************************************************************
+; Draw display patterns and prepare character output.
+;*******************************************************************************
+
+DRAW_PLAYER_STATUS:
+        LD      HL,$4044
+        LD      DE,$3BF6
+        CALL    $33D1
+        LD      HL,$4022
+        LD      DE,$3C56
+        CALL    $33D1
+        CALL    UPDATE_PLAYER_MOVEMENT
+
+NATIVE_2B97:
+        LD      A,($4EF9)
+        LD      E,$80
+        LD      C,$08
 
 NATIVE_2B9E:
         OR      $30
@@ -908,42 +1414,350 @@ NATIVE_2B9E:
         RST     $38
         DB      $32
         RET
-        DB      $3A,$E7,$4E,$1E,$68,$0E,$0C,$18,$EF,$DD,$21,$60,$4E,$DD,$36,$00 ; $2BA6
-        DB      $E0,$DD,$36,$03,$04,$DD,$36,$05,$0F,$DD,$36,$06,$02,$AF,$32,$0E ; $2BB6
-        DB      $4F,$32,$0F,$4F,$DD,$77,$01,$C9,$DD,$36,$07,$08,$DD,$35,$06,$F2 ; $2BC6
-        DB      $25,$2D,$DD,$36,$00,$00,$DD,$CB,$08,$FE,$3E,$02,$32,$DA,$4F,$21 ; $2BD6
-        DB      $25,$4F,$CD,$B2,$2E,$35,$C9,$DD,$21,$60,$4E,$DD,$CB,$08,$7E,$C0 ; $2BE6
-        DB      $DD,$CB,$00,$7E,$C8,$DD,$CB,$00,$66,$20,$CD,$DD,$CB,$08,$5E,$C4 ; $2BF6
-        DB      $71,$2D,$DD,$CB,$00,$6E,$C4,$48,$2D,$21,$00,$00,$54,$5D,$D9,$DD ; $2C06
-        DB      $56,$05,$DD,$5E,$03,$DD,$CB,$00,$6E,$C2,$C2,$2C,$3A,$0D,$4F,$CB ; $2C16
-        DB      $67,$28,$50,$7B,$D6,$03,$FE,$03,$30,$0F,$7A,$D6,$0E,$FE,$03,$30 ; $2C26
-        DB      $08,$21,$0D,$4F,$CB,$A6,$C3,$AF,$2B,$7B,$D6,$04,$F5,$30,$02,$ED ; $2C36
-        DB      $44,$5F,$7A,$D6,$0F,$F5,$30,$02,$ED,$44,$67,$BB,$F5,$38,$02,$63 ; $2C46
-        DB      $5F,$7C,$A7,$28,$0B,$AF,$6F,$57,$CD,$45,$25,$AF,$3C,$19,$38,$FC ; $2C56
-        DB      $6F,$11,$00,$01,$63,$F1,$30,$01,$EB,$F1,$D4,$45,$25,$F1,$D4,$D3 ; $2C66
-        DB      $2D,$18,$48,$7B,$FE,$08,$38,$44,$D6,$2E,$30,$02,$ED,$44,$BB,$30 ; $2C76
-        DB      $01,$7B,$CD,$6E,$2A,$D9,$3E,$A0,$DD,$96,$03,$4F,$3E,$2E,$DD,$96 ; $2C86
-        DB      $05,$F5,$30,$02,$ED,$44,$47,$B9,$F5,$38,$02,$41,$4F,$5A,$78,$CB ; $2C96
-        DB      $3F,$28,$10,$81,$0E,$00,$0C,$90,$38,$FC,$41,$7D,$0E,$00,$0C,$90 ; $2CA6
-        DB      $38,$FC,$59,$F1,$38,$01,$EB,$F1,$DC,$45,$25,$D9,$0E,$00,$3A,$0E ; $2CB6
-        DB      $4F,$CD,$C0,$2D,$D9,$E5,$D9,$D1,$19,$ED,$5B,$62,$4E,$19,$7C,$FE ; $2CC6
-        DB      $98,$30,$09,$DD,$BE,$03,$28,$01,$0C,$22,$62,$4E,$3A,$0F,$4F,$CD ; $2CD6
-        DB      $C0,$2D,$D9,$D5,$D9,$D1,$19,$ED,$5B,$64,$4E,$19,$7C,$FE,$08,$38 ; $2CE6
-        DB      $0D,$FE,$55,$30,$09,$DD,$BE,$05,$28,$01,$0C,$22,$64,$4E,$DD,$CB ; $2CF6
-        DB      $00,$76,$DD,$CB,$00,$B6,$20,$02,$0D,$F8,$3A,$0D,$4F,$CB,$67,$20 ; $2D06
-        DB      $0E,$DD,$7E,$01,$E6,$0F,$28,$07,$FF,$5D,$9E,$2D,$DD,$77,$06,$DD ; $2D16
-        DB      $5E,$03,$DD,$56,$05,$DD,$7E,$06,$01,$08,$00,$21,$B0,$38,$DD,$CB ; $2D26
-        DB      $00,$66,$28,$0B,$D5,$FF,$5B,$8F,$2D,$E1,$19,$EB,$21,$C0,$38,$C3 ; $2D36
-        DB      $5A,$26,$DD,$7E,$03,$FE,$05,$38,$09,$21,$0D,$4F,$CB,$76,$CB,$B6 ; $2D46
-        DB      $20,$0D,$FE,$10,$D8,$DD,$CB,$00,$AE,$21,$12,$4F,$CB,$CE,$C9,$CB ; $2D56
-        DB      $56,$CA,$CE,$31,$21,$DE,$4F,$CB,$EE,$18,$EE,$DD,$CB,$08,$9E,$DD ; $2D66
-        DB      $CB,$00,$6E,$C0,$3A,$0D,$4F,$CB,$67,$C0,$DD,$CB,$00,$E6,$DD,$36 ; $2D76
-        DB      $06,$08,$21,$40,$4F,$CB,$D6,$E1,$C9,$FD,$FD,$FD,$FD,$FD,$FD,$FD ; $2D86
-        DB      $FD,$FD,$FD,$FF,$FF,$01,$01,$03,$03,$00,$04,$00,$06,$07,$05,$00 ; $2D96
-        DB      $02,$01,$03,$FD,$21,$60,$4E,$79,$FD,$96,$03,$84,$BD,$D0,$78,$FD ; $2DA6
-        DB      $96,$05,$82,$BB,$D0,$FD,$CB,$08,$DE,$C9,$21,$0D,$4F,$CB,$66,$21 ; $2DB6
-        DB      $00,$00,$C0,$A7,$C8,$F2,$D9,$2D,$ED,$44,$CD,$D9,$2D,$EB,$CD,$45 ; $2DC6
-        DB      $25,$EB,$C9,$11,$08,$00,$19,$3D,$20,$FC,$C9 ; $2DD6
+
+;*******************************************************************************
+; Update player state, coordinate deltas and bounds.
+;*******************************************************************************
+
+UPDATE_PLAYER_MOVEMENT:
+        LD      A,($4EE7)
+        LD      E,$68
+        LD      C,$0C
+        JR      $2B9E
+
+NATIVE_2BAF:
+        LD      IX,$4E60
+        LD      (IX+$00),$E0
+        LD      (IX+$03),$04
+        LD      (IX+$05),$0F
+        LD      (IX+$06),$02
+        XOR     A
+        LD      ($4F0E),A
+        LD      ($4F0F),A
+        LD      (IX+$01),A
+        RET     
+
+NATIVE_2BCE:
+        LD      (IX+$07),$08
+        DEC     (IX+$06)
+        JP      P,NATIVE_2D25
+        LD      (IX+$00),$00
+        SET     7,(IX+$08)
+        LD      A,$02
+        LD      ($4FDA),A
+        LD      HL,$4F25
+        CALL    $2EB2
+        DEC     (HL)
+        RET     
+        LD      IX,$4E60
+        BIT     7,(IX+$08)
+        RET     NZ
+        BIT     7,(IX+$00)
+        RET     Z
+        BIT     4,(IX+$00)
+        JR      NZ,NATIVE_2BCE
+        BIT     3,(IX+$08)
+        CALL    NZ,NATIVE_2D71
+        BIT     5,(IX+$00)
+        CALL    NZ,NATIVE_2D48
+        LD      HL,$0000
+        LD      D,H
+        LD      E,L
+        EXX     
+        LD      D,(IX+$05)
+        LD      E,(IX+$03)
+        BIT     5,(IX+$00)
+        JP      NZ,NATIVE_2CC2
+        LD      A,($4F0D)
+        BIT     4,A
+        JR      Z,NATIVE_2C79
+        LD      A,E
+        SUB     $03
+        CP      $03
+        JR      NC,NATIVE_2C3F
+        LD      A,D
+        SUB     $0E
+        CP      $03
+        JR      NC,NATIVE_2C3F
+        LD      HL,$4F0D
+        RES     4,(HL)
+        JP      NATIVE_2BAF
+
+NATIVE_2C3F:
+        LD      A,E
+        SUB     $04
+        PUSH    AF
+        JR      NC,NATIVE_2C47
+        NEG     
+
+NATIVE_2C47:
+        LD      E,A
+        LD      A,D
+        SUB     $0F
+        PUSH    AF
+        JR      NC,NATIVE_2C50
+        NEG     
+
+NATIVE_2C50:
+        LD      H,A
+        CP      E
+        PUSH    AF
+        JR      C,NATIVE_2C57
+        LD      H,E
+        LD      E,A
+
+NATIVE_2C57:
+        LD      A,H
+        AND     A
+        JR      Z,NATIVE_2C66
+        XOR     A
+        LD      L,A
+        LD      D,A
+        CALL    NATIVE_2545
+        XOR     A
+
+NATIVE_2C62:
+        INC     A
+        ADD     HL,DE
+        JR      C,NATIVE_2C62
+
+NATIVE_2C66:
+        LD      L,A
+        LD      DE,$0100
+        LD      H,E
+        POP     AF
+        JR      NC,NATIVE_2C6F
+        EX      DE,HL
+
+NATIVE_2C6F:
+        POP     AF
+        CALL    NC,NATIVE_2545
+        POP     AF
+        CALL    NC,NATIVE_2DD3
+        JR      NATIVE_2CC1
+
+NATIVE_2C79:
+        LD      A,E
+        CP      $08
+        JR      C,NATIVE_2CC2
+        SUB     $2E
+        JR      NC,NATIVE_2C84
+        NEG     
+
+NATIVE_2C84:
+        CP      E
+        JR      NC,NATIVE_2C88
+        LD      A,E
+
+NATIVE_2C88:
+        CALL    NATIVE_2A6E
+        EXX     
+        LD      A,$A0
+        SUB     (IX+$03)
+        LD      C,A
+        LD      A,$2E
+        SUB     (IX+$05)
+        PUSH    AF
+        JR      NC,NATIVE_2C9C
+        NEG     
+
+NATIVE_2C9C:
+        LD      B,A
+        CP      C
+        PUSH    AF
+        JR      C,NATIVE_2CA3
+        LD      B,C
+        LD      C,A
+
+NATIVE_2CA3:
+        LD      E,D
+        LD      A,B
+        SRL     A
+        JR      Z,NATIVE_2CB9
+        ADD     A,C
+        LD      C,$00
+
+NATIVE_2CAC:
+        INC     C
+        SUB     B
+        JR      C,NATIVE_2CAC
+        LD      B,C
+        LD      A,L
+        LD      C,$00
+
+NATIVE_2CB4:
+        INC     C
+        SUB     B
+        JR      C,NATIVE_2CB4
+        LD      E,C
+
+NATIVE_2CB9:
+        POP     AF
+        JR      C,NATIVE_2CBD
+        EX      DE,HL
+
+NATIVE_2CBD:
+        POP     AF
+        CALL    C,NATIVE_2545
+
+NATIVE_2CC1:
+        EXX     
+
+NATIVE_2CC2:
+        LD      C,$00
+        LD      A,($4F0E)
+        CALL    $2DC0
+        EXX     
+        PUSH    HL
+        EXX     
+        POP     DE
+        ADD     HL,DE
+        LD      DE,($4E62)
+        ADD     HL,DE
+        LD      A,H
+        CP      $98
+        JR      NC,NATIVE_2CE2
+        CP      (IX+$03)
+        JR      Z,NATIVE_2CDF
+        INC     C
+
+NATIVE_2CDF:
+        LD      ($4E62),HL
+
+NATIVE_2CE2:
+        LD      A,($4F0F)
+        CALL    $2DC0
+        EXX     
+        PUSH    DE
+        EXX     
+        POP     DE
+        ADD     HL,DE
+        LD      DE,($4E64)
+        ADD     HL,DE
+        LD      A,H
+        CP      $08
+        JR      C,NATIVE_2D04
+        CP      $55
+        JR      NC,NATIVE_2D04
+        CP      (IX+$05)
+        JR      Z,NATIVE_2D01
+        INC     C
+
+NATIVE_2D01:
+        LD      ($4E64),HL
+
+NATIVE_2D04:
+        BIT     6,(IX+$00)
+        RES     6,(IX+$00)
+        JR      NZ,NATIVE_2D10
+        DEC     C
+        RET     M
+
+NATIVE_2D10:
+        LD      A,($4F0D)
+        BIT     4,A
+        JR      NZ,NATIVE_2D25
+        LD      A,(IX+$01)
+        AND     $0F
+        JR      Z,NATIVE_2D25
+        RST     $38
+        DB      INDEXB+1
+        DW      $2D9E
+        LD      (IX+$06),A
+
+NATIVE_2D25:
+        LD      E,(IX+$03)
+        LD      D,(IX+$05)
+        LD      A,(IX+$06)
+        LD      BC,$0008
+        LD      HL,$38B0
+        BIT     4,(IX+$00)
+        JR      Z,NATIVE_2D45
+        PUSH    DE
+        RST     $38
+        DB      INDEXW+1
+        DW      $2D8F
+        POP     HL
+        ADD     HL,DE
+        EX      DE,HL
+        LD      HL,$38C0
+
+NATIVE_2D45:
+        JP      $265A
+
+NATIVE_2D48:
+        LD      A,(IX+$03)
+        CP      $05
+        JR      C,NATIVE_2D58
+        LD      HL,$4F0D
+        BIT     6,(HL)
+        RES     6,(HL)
+        JR      NZ,NATIVE_2D65
+
+NATIVE_2D58:
+        CP      $10
+        RET     C
+        RES     5,(IX+$00)
+
+NATIVE_2D5F:
+        LD      HL,$4F12
+        SET     1,(HL)
+        RET     
+
+NATIVE_2D65:
+        BIT     2,(HL)
+        JP      Z,$31CE
+        LD      HL,$4FDE
+        SET     5,(HL)
+        JR      NATIVE_2D5F
+
+NATIVE_2D71:
+        RES     3,(IX+$08)
+        BIT     5,(IX+$00)
+        RET     NZ
+        LD      A,($4F0D)
+        BIT     4,A
+        RET     NZ
+        SET     4,(IX+$00)
+        LD      (IX+$06),$08
+        LD      HL,$4F40
+        SET     2,(HL)
+        POP     HL
+        RET     
+        DB      $FD,$FD,$FD,$FD,$FD,$FD,$FD,$FD,$FD,$FD,$FF,$FF,$01,$01,$03,$03 ; $2D8F
+        DB      $00,$04,$00,$06,$07,$05,$00,$02,$01,$03 ; $2D9F
+
+NATIVE_2DA9:
+        LD      IY,$4E60
+        LD      A,C
+        SUB     (IY+$03)
+        ADD     A,H
+        CP      L
+        RET     NC
+        LD      A,B
+        SUB     (IY+$05)
+        ADD     A,D
+        CP      E
+        RET     NC
+        SET     3,(IY+$08)
+        RET     
+        DB      $21,$0D,$4F,$CB,$66,$21,$00,$00,$C0,$A7,$C8,$F2,$D9,$2D,$ED,$44 ; $2DC0
+        DB      $CD,$D9,$2D ; $2DD0
+
+NATIVE_2DD3:
+        EX      DE,HL
+        CALL    NATIVE_2545
+        EX      DE,HL
+        RET     
+
+NATIVE_2DD9:
+        LD      DE,$0008
+
+NATIVE_2DDC:
+        ADD     HL,DE
+        DEC     A
+        JR      NZ,NATIVE_2DDC
+        RET     
 
 NATIVE_2DE1:
         LD      HL,$4F12
@@ -1350,17 +2164,99 @@ NATIVE_30B4:
         EX      DE,HL
         LD      (HL),$80
         RET
-        DB      $FD,$21,$73,$4E,$06,$08,$C5,$CD,$D3,$30,$C1,$11,$0A,$00,$FD,$19 ; $30C0
-        DB      $10,$F4,$C9,$FD,$46,$00,$CB,$78,$C8,$FD,$CB,$03,$7E,$C0,$CB,$70 ; $30D0
-        DB      $20,$28,$CB,$68,$C8,$FD,$7E,$01,$FE,$98,$38,$27,$21,$0D,$4F,$CB ; $30E0
-        DB      $4E,$28,$17,$CB,$6E,$20,$13,$FD,$7E,$02,$D6,$2D,$FE,$02,$30,$0A ; $30F0
-        DB      $CB,$EE,$21,$41,$4F,$CB,$DE,$CD,$6F,$28,$FD,$36,$00,$00,$FD,$CB ; $3100
-        DB      $03,$FE,$C9,$CD,$94,$23,$CD,$4D,$31,$CD,$4D,$25,$CD,$4D,$31,$CD ; $3110
-        DB      $32,$28,$CD,$4D,$31,$CD,$5D,$2A,$CD,$4D,$31,$FD,$CB,$00,$AE,$01 ; $3120
-        DB      $09,$07,$DD,$21,$60,$4E,$DD,$7E,$03,$FD,$96,$01,$80,$B9,$D0,$DD ; $3130
-        DB      $7E,$05,$FD,$96,$02,$80,$B9,$D0,$DD,$CB,$08,$DE,$C9,$DD,$CB,$00 ; $3140
-        DB      $7E,$C8,$18,$19,$FD,$21,$73,$4E,$D9,$06,$08,$11,$0A,$00,$D9,$CD ; $3150
-        DB      $68,$31,$D9,$FD,$19,$10,$F7,$C9 ; $3160
+
+;*******************************************************************************
+; Walk indexed object records and update state.
+;*******************************************************************************
+
+UPDATE_OBJECT_POOL:
+        LD      IY,$4E73
+        LD      B,$08
+
+NATIVE_30C6:
+        PUSH    BC
+        CALL    NATIVE_30D3
+        POP     BC
+        LD      DE,$000A
+        ADD     IY,DE
+        DJNZ    NATIVE_30C6
+        RET     
+
+NATIVE_30D3:
+        LD      B,(IY+$00)
+        BIT     7,B
+        RET     Z
+        BIT     7,(IY+$03)
+        RET     NZ
+        BIT     6,B
+        JR      NZ,NATIVE_310A
+        BIT     5,B
+        RET     Z
+        LD      A,(IY+$01)
+        CP      $98
+        JR      C,NATIVE_3113
+        LD      HL,$4F0D
+        BIT     1,(HL)
+        JR      Z,NATIVE_310A
+        BIT     5,(HL)
+        JR      NZ,NATIVE_310A
+        LD      A,(IY+$02)
+        SUB     $2D
+        CP      $02
+        JR      NC,NATIVE_310A
+        SET     5,(HL)
+        LD      HL,$4F41
+        SET     3,(HL)
+        CALL    NATIVE_286F
+
+NATIVE_310A:
+        LD      (IY+$00),$00
+        SET     7,(IY+$03)
+        RET     
+
+NATIVE_3113:
+        CALL    $2394
+        CALL    NATIVE_314D
+        CALL    NATIVE_254D
+        CALL    NATIVE_314D
+        CALL    NATIVE_2832
+        CALL    NATIVE_314D
+        CALL    NATIVE_2A5D
+        CALL    NATIVE_314D
+        RES     5,(IY+$00)
+        LD      BC,$0709
+        LD      IX,$4E60
+        LD      A,(IX+$03)
+        SUB     (IY+$01)
+        ADD     A,B
+        CP      C
+        RET     NC
+        LD      A,(IX+$05)
+        SUB     (IY+$02)
+        ADD     A,B
+        CP      C
+        RET     NC
+        SET     3,(IX+$08)
+        RET     
+
+NATIVE_314D:
+        BIT     7,(IX+$00)
+        RET     Z
+        JR      $316D
+
+NATIVE_3154:
+        LD      IY,$4E73
+        EXX     
+        LD      B,$08
+        LD      DE,$000A
+
+NATIVE_315E:
+        EXX     
+        CALL    $3168
+        EXX     
+        ADD     IY,DE
+        DJNZ    NATIVE_315E
+        RET     
 
 ;*******************************************************************************
 ; Compare coordinate differences and set collision/status bits.
@@ -1461,17 +2357,112 @@ NATIVE_31DC:
         DB      STRDIS+1,$24,$52,$2C
         DW      $323A
         RET
-        DB      $25,$00,$50,$00,$75,$00,$00,$01,$25,$01,$50,$01,$75,$01,$00,$02 ; $3212
-        DB      $50,$4C,$41,$4E,$45,$54,$00,$53,$55,$52,$52,$45,$4E,$44,$45,$52 ; $3222
-        DB      $53,$00,$42,$4F,$4E,$55,$53,$00,$45,$58,$54,$52,$41,$20,$53,$48 ; $3232
-        DB      $49,$50,$00,$53,$59,$53,$54,$45,$4D,$00,$DD,$21,$C0,$4D,$06,$10 ; $3242
-        DB      $C5,$CD,$62,$32,$CD,$E1,$32,$C1,$11,$15,$00,$DD,$19,$10,$F1,$C9 ; $3252
-        DB      $DD,$CB,$00,$7E,$C0,$FF,$77,$00,$E6,$3F,$C6,$30,$DD,$77,$04,$D6 ; $3262
-        DB      $50,$F5,$30,$02,$ED,$44,$5F,$FF,$77,$00,$E6,$1F,$C6,$12,$DD,$77 ; $3272
-        DB      $08,$D6,$22,$F5,$30,$02,$ED,$44,$BB,$38,$0A,$53,$CD,$BE,$32,$57 ; $3282
-        DB      $21,$00,$01,$18,$0A,$57,$7B,$CD,$BE,$32,$6B,$67,$11,$00,$01,$F1 ; $3292
-        DB      $DC,$D3,$2D,$DD,$75,$05,$DD,$74,$06,$F1,$DC,$45,$25,$DD,$73,$01 ; $32A2
-        DB      $DD,$72,$02,$CF,$28,$FD,$F6,$80,$DD,$77,$00,$C9,$ED ; $32B2
+
+;*******************************************************************************
+; Eight packed decimal bonus values.
+;*******************************************************************************
+BONUS_VALUE_TABLE:
+        DW      $0025
+        DW      $0050
+        DW      $0075
+        DW      $0100
+        DW      $0125
+        DW      $0150
+        DW      $0175
+        DW      $0200
+
+TEXT_PLANET:
+        DB      "PLANET",0
+
+TEXT_SURRENDERS:
+        DB      "SURRENDERS",0
+
+TEXT_BONUS:
+        DB      "BONUS",0
+
+TEXT_EXTRA_SHIP:
+        DB      "EXTRA SHIP",0
+
+TEXT_SYSTEM:
+        DB      "SYSTEM",0
+
+;*******************************************************************************
+; Initialize moving object records and randomized coordinates.
+;*******************************************************************************
+
+INITIALIZE_MOVING_RECORDS:
+        LD      IX,$4DC0
+        LD      B,$10
+
+NATIVE_3252:
+        PUSH    BC
+        CALL    NATIVE_3262
+        CALL    UPDATE_MOVING_RECORD
+        POP     BC
+        LD      DE,$0015
+        ADD     IX,DE
+        DJNZ    NATIVE_3252
+        RET     
+
+NATIVE_3262:
+        BIT     7,(IX+$00)
+        RET     NZ
+        RST     $38
+        DB      RANGED+1,$00
+        AND     $3F
+        ADD     A,$30
+        LD      (IX+$04),A
+        SUB     $50
+        PUSH    AF
+        JR      NC,NATIVE_3278
+        NEG     
+
+NATIVE_3278:
+        LD      E,A
+        RST     $38
+        DB      RANGED+1,$00
+        AND     $1F
+        ADD     A,$12
+        LD      (IX+$08),A
+        SUB     $22
+        PUSH    AF
+        JR      NC,NATIVE_328A
+        NEG     
+
+NATIVE_328A:
+        CP      E
+        JR      C,NATIVE_3297
+        LD      D,E
+        CALL    $32BE
+        LD      D,A
+        LD      HL,$0100
+        JR      NATIVE_32A1
+
+NATIVE_3297:
+        LD      D,A
+        LD      A,E
+        CALL    $32BE
+        LD      L,E
+        LD      H,A
+        LD      DE,$0100
+
+NATIVE_32A1:
+        POP     AF
+        CALL    C,NATIVE_2DD3
+        LD      (IX+$05),L
+        LD      (IX+$06),H
+        POP     AF
+        CALL    C,NATIVE_2545
+        LD      (IX+$01),E
+        LD      (IX+$02),D
+
+NATIVE_32B5:
+        RST     $08
+        JR      Z,NATIVE_32B5
+        OR      $80
+        LD      (IX+$00),A
+        RET     
+        DB      $ED ; $32BE
 
 ;*******************************************************************************
 ; Shift/add arithmetic using the original register and stack sequence.
@@ -1506,17 +2497,100 @@ NATIVE_32D4:
         SRL     E
         SRL     E
         RET
-        DB      $DD,$CB,$00,$7E,$C8,$DD,$CB,$0A,$7E,$C0,$0E,$00,$DD,$6E,$01,$DD ; $32E1
-        DB      $66,$02,$CB,$7C,$11,$00,$02,$C4,$45,$25,$19,$DD,$75,$01,$DD,$74 ; $32F1
-        DB      $02,$DD,$5E,$03,$DD,$56,$04,$19,$7C,$FE,$10,$38,$65,$FE,$80,$30 ; $3301
-        DB      $61,$DD,$BE,$04,$28,$01,$0C,$DD,$75,$03,$DD,$74,$04,$DD,$6E,$05 ; $3311
-        DB      $DD,$66,$06,$CB,$7C,$11,$00,$01,$C4,$45,$25,$19,$DD,$75,$05,$DD ; $3321
-        DB      $74,$06,$DD,$5E,$07,$DD,$56,$08,$19,$7C,$FE,$03,$38,$34,$FE,$43 ; $3331
-        DB      $30,$30,$DD,$BE,$08,$28,$01,$0C,$DD,$75,$07,$DD,$74,$08,$0D,$F8 ; $3341
-        DB      $3A,$13,$4F,$D6,$51,$2F,$1F,$1F,$1F,$E6,$0F,$DD,$77,$09,$DD,$5E ; $3351
-        DB      $04,$DD,$56,$08,$DD,$7E,$00,$E6,$03,$01,$0A,$00,$21,$7A,$33,$C3 ; $3361
-        DB      $5A,$26,$DD,$36,$00,$00,$DD,$CB,$0A,$FE,$C9,$82,$33,$85,$33,$88 ; $3371
-        DB      $33,$01,$01,$40,$01,$01,$80,$01,$01,$C0 ; $3381
+
+;*******************************************************************************
+; Update both coordinate pairs and enforce boundaries.
+;*******************************************************************************
+
+UPDATE_MOVING_RECORD:
+        BIT     7,(IX+$00)
+        RET     Z
+        BIT     7,(IX+$0A)
+        RET     NZ
+        LD      C,$00
+        LD      L,(IX+$01)
+        LD      H,(IX+$02)
+        BIT     7,H
+        LD      DE,$0200
+        CALL    NZ,NATIVE_2545
+        ADD     HL,DE
+        LD      (IX+$01),L
+        LD      (IX+$02),H
+        LD      E,(IX+$03)
+        LD      D,(IX+$04)
+        ADD     HL,DE
+        LD      A,H
+        CP      $10
+        JR      C,NATIVE_3373
+        CP      $80
+        JR      NC,NATIVE_3373
+        CP      (IX+$04)
+        JR      Z,NATIVE_3318
+        INC     C
+
+NATIVE_3318:
+        LD      (IX+$03),L
+        LD      (IX+$04),H
+        LD      L,(IX+$05)
+        LD      H,(IX+$06)
+        BIT     7,H
+        LD      DE,$0100
+        CALL    NZ,NATIVE_2545
+        ADD     HL,DE
+        LD      (IX+$05),L
+        LD      (IX+$06),H
+        LD      E,(IX+$07)
+        LD      D,(IX+$08)
+        ADD     HL,DE
+        LD      A,H
+        CP      $03
+        JR      C,NATIVE_3373
+        CP      $43
+        JR      NC,NATIVE_3373
+        CP      (IX+$08)
+        JR      Z,NATIVE_3349
+        INC     C
+
+NATIVE_3349:
+        LD      (IX+$07),L
+        LD      (IX+$08),H
+        DEC     C
+        RET     M
+        LD      A,($4F13)
+        SUB     $51
+        CPL     
+        RRA     
+        RRA     
+        RRA     
+        AND     $0F
+        LD      (IX+$09),A
+        LD      E,(IX+$04)
+        LD      D,(IX+$08)
+        LD      A,(IX+$00)
+        AND     $03
+        LD      BC,$000A
+        LD      HL,$337A
+        JP      $265A
+
+NATIVE_3373:
+        LD      (IX+$00),$00
+        SET     7,(IX+$0A)
+        RET     
+
+;*******************************************************************************
+; Three pointers to moving-record descriptors.
+;*******************************************************************************
+MOVING_RECORD_DESCRIPTOR_POINTERS:
+        DW      $3382
+        DW      $3385
+        DW      $3388
+
+;*******************************************************************************
+; Three three-byte graphics descriptors.
+;*******************************************************************************
+MOVING_RECORD_DESCRIPTORS:
+        DB      $01,$01,$40,$01,$01,$80,$01,$01
+        DB      $C0
 
 NATIVE_338B:
         LD      A,(HL)
@@ -1610,17 +2684,126 @@ NATIVE_33E2:
         EXX
         DJNZ    NATIVE_33DE
         RET
-        DB      $DD,$21,$F8,$4E,$DD,$7E,$00,$47,$E6,$C0,$FE,$80,$C0,$78,$1F,$1F ; $33EE
-        DB      $E6,$03,$FF,$5D,$8C,$34,$47,$FD,$21,$60,$4E,$DD,$7E,$03,$FD,$96 ; $33FE
-        DB      $03,$1E,$00,$30,$07,$80,$38,$04,$CB,$C3,$ED,$44,$57,$FE,$16,$30 ; $340E
-        DB      $02,$CB,$D3,$DD,$7E,$04,$FD,$96,$05,$30,$07,$80,$38,$04,$CB,$CB ; $341E
-        DB      $ED,$44,$FE,$16,$30,$02,$CB,$DB,$08,$0E,$80,$7B,$E6,$0C,$FE,$0C ; $342E
-        DB      $20,$02,$CB,$E9,$08,$CB,$38,$BA,$38,$1F,$CB,$E1,$DD,$7E,$04,$CB ; $343E
-        DB      $4B,$28,$06,$80,$80,$C6,$02,$18,$08,$D6,$0A,$CB,$69,$28,$02,$D6 ; $344E
-        DB      $08,$57,$DD,$7E,$03,$80,$5F,$18,$1B,$DD,$7E,$03,$CB,$43,$28,$06 ; $345E
-        DB      $80,$80,$C6,$06,$18,$08,$D6,$0E,$CB,$69,$28,$02,$D6,$08,$5F,$DD ; $346E
-        DB      $7E,$04,$80,$57,$21,$09,$4F,$E5,$CD,$83,$26,$E1,$71,$C9,$02,$04 ; $347E
-        DB      $06,$08 ; $348E
+
+;*******************************************************************************
+; Calculate relative object coordinates and render state.
+;*******************************************************************************
+
+CALCULATE_RELATIVE_OBJECT:
+        LD      IX,$4EF8
+        LD      A,(IX+$00)
+        LD      B,A
+        AND     $C0
+        CP      $80
+        RET     NZ
+        LD      A,B
+        RRA     
+        RRA     
+        AND     $03
+        RST     $38
+        DB      INDEXB+1
+        DW      $348C
+        LD      B,A
+        LD      IY,$4E60
+        LD      A,(IX+$03)
+        SUB     (IY+$03)
+        LD      E,$00
+        JR      NC,NATIVE_341A
+        ADD     A,B
+        JR      C,NATIVE_341A
+        SET     0,E
+        NEG     
+
+NATIVE_341A:
+        LD      D,A
+        CP      $16
+        JR      NC,NATIVE_3421
+        SET     2,E
+
+NATIVE_3421:
+        LD      A,(IX+$04)
+        SUB     (IY+$05)
+        JR      NC,NATIVE_3430
+        ADD     A,B
+        JR      C,NATIVE_3430
+        SET     1,E
+        NEG     
+
+NATIVE_3430:
+        CP      $16
+        JR      NC,NATIVE_3436
+        SET     3,E
+
+NATIVE_3436:
+        EX      AF,AF'
+        LD      C,$80
+        LD      A,E
+        AND     $0C
+        CP      $0C
+        JR      NZ,NATIVE_3442
+        SET     5,C
+
+NATIVE_3442:
+        EX      AF,AF'
+        SRL     B
+        CP      D
+        JR      C,NATIVE_3467
+        SET     4,C
+        LD      A,(IX+$04)
+        BIT     1,E
+        JR      Z,NATIVE_3457
+        ADD     A,B
+        ADD     A,B
+        ADD     A,$02
+        JR      NATIVE_345F
+
+NATIVE_3457:
+        SUB     $0A
+        BIT     5,C
+        JR      Z,NATIVE_345F
+        SUB     $08
+
+NATIVE_345F:
+        LD      D,A
+        LD      A,(IX+$03)
+        ADD     A,B
+        LD      E,A
+        JR      NATIVE_3482
+
+NATIVE_3467:
+        LD      A,(IX+$03)
+        BIT     0,E
+        JR      Z,NATIVE_3474
+        ADD     A,B
+        ADD     A,B
+        ADD     A,$06
+        JR      NATIVE_347C
+
+NATIVE_3474:
+        SUB     $0E
+        BIT     5,C
+        JR      Z,NATIVE_347C
+        SUB     $08
+
+NATIVE_347C:
+        LD      E,A
+        LD      A,(IX+$04)
+        ADD     A,B
+        LD      D,A
+
+NATIVE_3482:
+        LD      HL,$4F09
+        PUSH    HL
+        CALL    $2683
+        POP     HL
+        LD      (HL),C
+        RET     
+
+;*******************************************************************************
+; Four object offset values.
+;*******************************************************************************
+OBJECT_OFFSET_VALUES:
+        DB      $02,$04,$06,$08
 
 ;*******************************************************************************
 ; Advance pattern state and test the intercept register.

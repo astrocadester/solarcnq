@@ -344,3 +344,16 @@ Native verification pending.
 User confirmed all four builds passed at 0019 (54b2921). The remaining 32-byte display macro continuation at $2292-$22B1 in both late ROMs is now expressed as STRDIS, RCALL, SETB, COLSET and DISNUM commands with inline operands. The $22B2 byte is the subsequent XINTC command, previously rendered as LD (BC),A; its encoding is unchanged pending boundary label audit. The $2A2A region is referenced by native $36CB, not established as a UPI stream; its descriptor and pattern boundaries require additional analysis. $3835-$3836 remain unresolved.
 
 Remaining raw bytes: solarcnqp 3167, solarcnqp28 3226, solarcnqp39 21, solarcnq 21. Native verification pending.
+
+## Early prototype native recovery — v20261204-0021
+
+User confirmed all four builds passed at 0020 (a272978). This pass targets early prototype native object routines, display code, lookup data and direct control-flow targets. The earliest prototype also contains repeated native byte sequences and interspersed address-marker records; those mixed regions remain explicit where their boundaries are not established.
+
+| Set | Native instructions | New bytes | Remaining raw bytes |
+|---|---:|---:|---:|
+| solarcnqp | 318 | 685 | 2482 |
+| solarcnqp28 | 934 | 2015 | 1211 |
+| solarcnqp39 | 0 | 6 | 15 |
+| solarcnq | 0 | 6 | 15 |
+
+Native verification pending. Byte classification does not establish full semantic correctness.
