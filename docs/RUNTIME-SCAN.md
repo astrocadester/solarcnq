@@ -226,3 +226,16 @@ User reported all four native builds passed at v20261204-0009 (ec36cef). Current
 | solarcnq | 910 | 3830 |
 
 Production instruction sequences were matched across revisions, allowing relocated absolute branch targets and verified INDEXW/INDEXB inline ROM pointers. Internal branches must relocate consistently; ambiguous matches remain raw. Source files remain independent.
+
+## Native control-flow sweep — v20261204-0011
+
+User confirmed all four native builds passed at v20261204-0010 (62f1646). This pass follows known native CALL/JP/JR targets and startup entries recursively, stopping at unknown BIOS operand layouts, indirect transfers, returns, existing classified data and overlapping entries. Address-based native labels are temporary pending semantic analysis. No claim of gameplay semantics or runtime coverage is made solely from byte decoding.
+
+| Set | Native instructions | New bytes | Remaining raw bytes |
+|---|---:|---:|---:|
+| solarcnqp | 243 | 418 | 5589 |
+| solarcnqp28 | 367 | 699 | 4411 |
+| solarcnqp39 | 453 | 866 | 2964 |
+| solarcnq | 453 | 866 | 2964 |
+
+Native assembly and byte comparison pending.

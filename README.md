@@ -123,3 +123,5 @@ Verification update: v20261204-0007 passed all four Linux native builds and full
 Verification update: v20261204-0008 passed all four Linux native builds. v20261204-0009 adds prototype graphics tables and movement/rendering routines; native verification pending.
 
 Verification update: v20261204-0009 passed all four Linux native builds. v20261204-0010 adds native gameplay and indexed BIOS operand recovery; verification pending.
+
+Verification update: v20261204-0010 passed all four Linux builds. v20261204-0011 expands native control-flow recovery; native verification pending. See [native RE boundaries](docs/NATIVE-RE-BOUNDARIES.md).
