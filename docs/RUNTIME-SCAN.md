@@ -252,3 +252,16 @@ All four builds passed at v20261204-0011 (7a7f9ab), as reported by the user. Sou
 | solarcnq | 62 | 333 | 131 | 2833 |
 
 This pass classifies selected text, lookup data, sound service entry stubs and a native output helper. The remaining BIOS inline streams and gameplay regions require further RE. Native build verification pending.
+
+## Consolidated map and native entry cleanup — v20261204-0013
+
+One production-based memory map represents the common console address space; prototype offsets remain in the README. This pass classifies selected vector words, menu and dispatch tables, native player selection and sound entry stubs, and replaces selected address-based labels with descriptive names.
+
+| Set | New bytes | Labels renamed | Raw remaining |
+|---|---:|---:|---:|
+| solarcnqp | 57 | 0 | 5532 |
+| solarcnqp28 | 51 | 0 | 4360 |
+| solarcnqp39 | 68 | 9 | 2765 |
+| solarcnq | 68 | 9 | 2765 |
+
+Native verification of 0012 and 0013 remains pending.

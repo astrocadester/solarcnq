@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3EA5
 ; Original   : solarcnqp39.bin — SHA-1 eba87f0296ff0759eb25a094ea98fd05d9eb91b6
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0012
+; Revision   : v20261204-0013
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -64,15 +64,34 @@ RST30_VECTOR:
 
 ; Unclassified cartridge regions (incremental RE).
 UNCLASSIFIED_2019:
-        DB      $00,$EC,$20,$05,$21,$1D,$21,$FF,$1B,$00,$4F,$B0,$00,$00,$11,$C1 ; $2019
-        DB      $20,$FF,$4D,$A9,$20,$01,$F3,$4F,$7E,$3D,$FE,$04,$30,$F3,$FF,$4D ; $2029
-        DB      $B6,$20,$01,$2F,$4F,$3A,$F3,$4F,$47,$7E,$A7,$28,$F1,$23,$77,$10 ; $2039
-        DB      $FC,$FF,$35,$38,$20,$05,$B6,$20,$FF,$35,$30,$30,$45,$B4,$20,$FF ; $2049
-        DB      $35,$40,$20,$2C,$57,$35,$3E,$31,$08,$16,$30,$21,$2B,$4F,$3A,$F3 ; $2059
-        DB      $4F,$47,$0E,$09,$C5,$E5,$1E,$00,$21,$14,$2B,$FF,$34,$1E,$38,$08 ; $2069
-        DB      $FF,$32,$3C,$08,$06,$01,$E1,$E5,$1E,$58,$FF,$4E,$7E,$A7,$20,$06 ; $2079
-        DB      $1E,$58,$FF,$36,$18,$F2,$35,$E1,$C1,$23,$7A,$C6,$08,$57,$10,$D4 ; $2089
-        DB      $FF,$51,$2D,$F3,$3E,$20,$ED,$47,$3E,$01,$32,$2F,$4F,$C3,$45,$22 ; $2099
+
+;*******************************************************************************
+; Interrupt vector words and preceding zero byte.
+;*******************************************************************************
+
+IRQ_VECTOR_TABLE:
+        DB      $00
+        DW      IRQ_SAVE_CONTEXT,IRQ_MAIN,IRQ_SECONDARY
+        DB      $FF,$1B,$00,$4F,$B0,$00,$00,$11,$C1,$20,$FF,$4D,$A9,$20,$01,$F3 ; $2020
+        DB      $4F,$7E,$3D,$FE,$04,$30,$F3,$FF,$4D,$B6,$20,$01,$2F,$4F,$3A,$F3 ; $2030
+        DB      $4F,$47,$7E,$A7,$28,$F1,$23,$77,$10,$FC,$FF,$35,$38,$20,$05,$B6 ; $2040
+        DB      $20,$FF,$35,$30,$30,$45,$B4,$20,$FF,$35,$40,$20,$2C,$57,$35,$3E ; $2050
+        DB      $31,$08,$16,$30,$21,$2B,$4F,$3A,$F3,$4F,$47,$0E,$09,$C5,$E5,$1E ; $2060
+        DB      $00,$21,$14,$2B,$FF,$34,$1E,$38,$08,$FF,$32,$3C,$08,$06,$01,$E1 ; $2070
+        DB      $E5,$1E,$58,$FF,$4E,$7E,$A7,$20,$06,$1E,$58,$FF,$36,$18,$F2,$35 ; $2080
+        DB      $E1,$C1,$23,$7A,$C6,$08,$57,$10,$D4,$FF,$51,$2D ; $2090
+
+;*******************************************************************************
+; Set interrupt vector page and initial player state.
+;*******************************************************************************
+
+ENTER_GAME:
+        DI
+        LD      A,$20
+        LD      I,A
+        LD      A,$01
+        LD      ($4F2F),A
+        JP      GAME_ENTRY
 
 TEXT_NUMBER_OF_PLAYERS:
         DB      "# OF PLAYERS",0
@@ -131,9 +150,9 @@ IRQ_SAVE_CONTEXT:
         PUSH    BC
         PUSH    DE
         PUSH    HL
-        CALL    NATIVE_21EE
+        CALL    FRAME_UPDATE_OBJECTS
 
-NATIVE_20F9:
+IRQ_RESTORE_CONTEXT:
         POP     HL
         POP     DE
         POP     BC
@@ -167,7 +186,7 @@ IRQ_MAIN:
         CALL    SET_VIDEO_TIMING_C
         EI
         CALL    FRAME_SERVICE
-        JP      NATIVE_20F9
+        JP      IRQ_RESTORE_CONTEXT
 
 ;*******************************************************************************
 ; Save selected registers and service the secondary interrupt.
@@ -213,20 +232,20 @@ PERIODIC_STATE_UPDATE:
         LD      DE,$4F11
         LD      A,(DE)
         CP      $50
-        JR      C,NATIVE_2157
+        JR      C,CHECK_VIDEO_THRESHOLD
         SET     1,(HL)
         LD      A,$02
         LD      ($4FDC),A
         RET
 
-NATIVE_2157:
+CHECK_VIDEO_THRESHOLD:
         CP      $3C
         LD      A,$04
-        JR      C,NATIVE_2161
+        JR      C,UPDATE_VIDEO_CONTROL
         SET     2,(HL)
         LD      A,$08
 
-NATIVE_2161:
+UPDATE_VIDEO_CONTROL:
         OUT     ($19),A
         LD      A,(DE)
         AND     $03
@@ -255,7 +274,7 @@ FRAME_SERVICE:
         CALL    PERIODIC_STATE_UPDATE
         LD      A,($4FEB)
         RRA
-        JR      C,NATIVE_21BB
+        JR      C,FRAME_UPDATE_ODD_RECORDS
         LD      HL,$4DC9
         CALL    $3697
         LD      HL,$4DF3
@@ -272,9 +291,9 @@ FRAME_SERVICE:
         CALL    $3697
         LD      HL,$4EEF
         CALL    $3697
-        JP      NATIVE_223F
+        JP      FRAME_SOUND_TICK
 
-NATIVE_21BB:
+FRAME_UPDATE_ODD_RECORDS:
         LD      HL,$4DDE
         CALL    $3697
         LD      HL,$4E08
@@ -291,9 +310,9 @@ NATIVE_21BB:
         CALL    $3697
         LD      HL,$4F04
         CALL    $3697
-        JP      NATIVE_223F
+        JP      FRAME_SOUND_TICK
 
-NATIVE_21EE:
+FRAME_UPDATE_OBJECTS:
         LD      HL,$4E3E
         CALL    $3697
         CALL    $32B1
@@ -327,11 +346,11 @@ NATIVE_2239:
         CALL    $32A2
         CALL    NATIVE_2D2B
 
-NATIVE_223F:
+FRAME_SOUND_TICK:
         CALL    $3E3C
         JP      $0200
 
-NATIVE_2245:
+GAME_ENTRY:
         RST     $18
         RST     $38
         DB      INDEXB+1
@@ -567,11 +586,11 @@ OBJECT_INIT_SLOT:
         LD      A,($4E3C)
         CP      $2D
         LD      A,$09
-        JR      NC,NATIVE_2726
+        JR      NC,OBJECT_STORE_ATTRIBUTES
         LD      A,$48
         SET     4,D
 
-NATIVE_2726:
+OBJECT_STORE_ATTRIBUTES:
         LD      (IX+$05),A
         RST     $38
         DB      RANGED+1,$8C
@@ -600,10 +619,10 @@ NATIVE_2745:
 DIVIDE_BY_50:
         LD      C,$FF
 
-NATIVE_274C:
+DIVIDE_BY_50_LOOP:
         INC     C
         SUB     $32
-        JR      NC,NATIVE_274C
+        JR      NC,DIVIDE_BY_50_LOOP
         RET
 
 ;*******************************************************************************
@@ -1576,7 +1595,7 @@ NATIVE_314B:
         SET     0,(HL)
         LD      B,$05
         JR      NATIVE_3156
-        DB      $06,$01 ; $3154
+        LD      B,$01
 
 NATIVE_3156:
         CALL    $3146
@@ -1629,9 +1648,44 @@ NATIVE_318B:
         LD      ($4FD6),A
         CALL    NATIVE_2D91
         JP      NATIVE_268F
-        DB      $DF,$CD,$E4,$31,$4F,$21,$25,$4F,$A6,$20,$11,$79,$B6,$77,$CD,$EB ; $31AB
-        DB      $31,$EB,$CD,$C2,$30,$47,$07,$07,$07,$07,$B0,$12,$CD,$EB,$31,$E6 ; $31BB
-        DB      $0F,$32,$22,$4F,$7E,$1F,$1F,$1F,$1F,$E6,$0F,$32,$21,$4F,$C3,$A8 ; $31CB
+
+;*******************************************************************************
+; Update player selection bits and unpack two state nibbles.
+;*******************************************************************************
+
+UPDATE_PLAYER_SELECTION:
+        RST     $18
+        CALL    $31E4
+        LD      C,A
+        LD      HL,$4F25
+        AND     (HL)
+        JR      NZ,UNPACK_PLAYER_SELECTION
+        LD      A,C
+        OR      (HL)
+        LD      (HL),A
+        CALL    $31EB
+        EX      DE,HL
+        CALL    $30C2
+        LD      B,A
+        RLCA
+        RLCA
+        RLCA
+        RLCA
+        OR      B
+        LD      (DE),A
+
+UNPACK_PLAYER_SELECTION:
+        CALL    $31EB
+        AND     $0F
+        LD      ($4F22),A
+        LD      A,(HL)
+        RRA
+        RRA
+        RRA
+        RRA
+        AND     $0F
+        LD      ($4F21),A
+        DB      $C3,$A8 ; $31D9
 
 ;*******************************************************************************
 ; PLAYER_SELECTION_VALUES

@@ -41,61 +41,19 @@ The game box dates the release to 1982; the cartridge carries a 1981 date.
 | solarcnqp39 | `solarcnqp39.bin` | `eba87f0296ff0759eb25a094ea98fd05d9eb91b6` |
 | solarcnq | `scnquer.bin` | `3185285687a1b4f643329bea94cba398e1b3ed4b` |
 
-### Prototype
+![Solar Conqueror Z80 memory map](images/solarcnq-memory-map.svg)
 
-| Address | Contents |
-| ---: | --- |
-| `$2000-$2018` | Cartridge header and restart vectors |
-| `$314C-$3193` | Sound event records |
-| `$3409` | Sound event selector |
-| `$3472` | Sound interpreter |
-| `$351B` | 14-entry command dictionary |
-| `$3537` | Periodic sound service |
-| `$3700` | Graphics pointer table |
+The map uses production cartridge addresses. All four revisions use the same console address space; the internal cartridge routines and data are relocated as follows.
 
-![Solar Conqueror Prototype Z80 memory map](images/solarcnqp-memory-map.svg)
-
-### Prototype 28
-
-| Address | Contents |
-| ---: | --- |
-| `$2000-$2018` | Cartridge header and restart vectors |
-| `$3510-$3557` | Sound event records |
-| `$3699` | Sound event selector |
-| `$3702` | Sound interpreter |
-| `$37BA` | 15-entry command dictionary |
-| `$37D8` | Periodic sound service |
-| `$38B0` | Graphics pointer table |
-
-![Solar Conqueror Prototype 28 Z80 memory map](images/solarcnqp28-memory-map.svg)
-
-### Prototype 39
-
-| Address | Contents |
-| ---: | --- |
-| `$2000-$2018` | Cartridge header and restart vectors |
-| `$3DEE-$3E35` | Sound event records |
-| `$3E3F` | Sound event selector |
-| `$3EA5` | Sound interpreter |
-| `$3F59` | 16-entry command dictionary |
-| `$3F79` | Periodic sound service |
-| `$3D5E` | Graphics pointer table |
-
-![Solar Conqueror Prototype 39 Z80 memory map](images/solarcnqp39-memory-map.svg)
-
-### Production
-
-| Address | Contents |
-| ---: | --- |
-| `$2000-$2018` | Cartridge header and restart vectors |
-| `$3DEE-$3E35` | Sound event records |
-| `$3E3F` | Sound event selector |
-| `$3EA5` | Sound interpreter |
-| `$3F59` | 16-entry command dictionary |
-| `$3F79` | Periodic sound service |
-| `$3D5E` | Graphics pointer table |
-
-![Solar Conqueror Production Z80 memory map](images/solarcnq-memory-map.svg)
+| Region | Prototype | Prototype 28 | Prototype 39 / Production |
+| --- | ---: | ---: | ---: |
+| Cartridge header | `$2000-$2018` | `$2000-$2018` | `$2000-$2018` |
+| Sound event records | `$314C-$3193` | `$3510-$3557` | `$3DEE-$3E35` |
+| Event selector | `$3409` | `$3699` | `$3E3F` |
+| Sound interpreter | `$3472` | `$3702` | `$3EA5` |
+| Sound dictionary | `$351B` | `$37BA` | `$3F59` |
+| Periodic sound service | `$3537` | `$37D8` | `$3F79` |
+| Graphics pointer table | `$3700` | `$38B0` | `$3D5E` |
 
 ## Code architecture
 
@@ -137,7 +95,7 @@ Each script prepares output, assembles the selected native sources, verifies all
 
 Generated binaries and listings are placed in `build/`; MAME cartridge packages are placed in `roms/`.
 
-Revision v20261204-0011 passed all four Linux builds. Revision v20261204-0012 requires a new regression build. Windows execution has not been verified.
+Revision v20261204-0011 passed all four Linux builds. Revisions v20261204-0012 and v20261204-0013 require a new regression build. Windows execution has not been verified.
 
 ## Run in MAME
 

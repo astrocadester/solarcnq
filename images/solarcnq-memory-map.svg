@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1425" viewBox="0 0 1200 1425" role="img" aria-labelledby="title desc">
-<title id="title">Solar Conqueror Production Z80 memory map</title>
+<title id="title">Solar Conqueror Z80 memory map</title>
 <desc id="desc">64 KB Astrocade CPU address space and identified cartridge regions.</desc>
 <defs>
     <linearGradient id="rom" x1="0" x2="1">
@@ -37,7 +37,7 @@
   <g transform="translate(32 24)">
     <rect class="inner" width="1136" height="110" rx="18"/>
     <text class="title" x="28" y="54">SOLAR CONQUEROR</text>
-    <text class="subtitle" x="30" y="86">Z80 CPU ADDRESS SPACE · BALLY ASTROCADE · PRODUCTION</text>
+    <text class="subtitle" x="30" y="86">Z80 CPU ADDRESS SPACE · BALLY ASTROCADE</text>
     <g transform="translate(1053 54)">
       <circle r="35" fill="#395b39" stroke="#dbe7ef" stroke-width="2"/>
       <path d="M-31 -15 Q-7 -30 24 -20 L32 -9 Q8 -16 -5 0 T-33 8Z" fill="#a3bd52"/>
@@ -86,7 +86,7 @@
     <text class="heading" x="238" y="43">Solar Conqueror cartridge ROM</text>
     <rect class="badge" x="1010" y="21" width="96" height="32" rx="16"/>
     <text class="badgetext" x="1058" y="42" text-anchor="middle">8 KB</text>
-    <text class="body" x="28" y="79">Production · scnquer.bin</text>
+    <text class="body" x="28" y="79">Production ROM addresses; prototype offsets are listed in the README.</text>
     <g transform="translate(28 100)">
       <rect class="inner" width="1080" height="53" rx="10"/>
       <text class="rowrange" x="18" y="33">$3F79-$3FFF</text>
@@ -145,5 +145,5 @@
     <text class="body" x="28" y="79">Console firmware and User Program Interface (UPI) services.</text>
 
   </g>
-  <g transform="translate(32 1375)"><rect class="inner" width="1136" height="42" rx="14"/><text class="mono" x="20" y="27">scnquer.bin · SHA-1 3185285687a1b4f643329bea94cba398e1b3ed4b</text></g>
+  <g transform="translate(32 1375)"><rect class="inner" width="1136" height="42" rx="14"/><text class="mono" x="20" y="27">Production layout · All four revisions share the 64 KB CPU address space</text></g>
 </svg>
