@@ -46,7 +46,7 @@ Bundled native assemblers for Linux and Windows.
 Ignored assembly output, listings and extracted comparison images.
 
 `roms/original/`  
-Four untouched original reference cartridge archives.
+Four original reference cartridge archives.
 
 `roms/*.bin`, `roms/*.zip`  
 Ignored generated MAME cartridge images and sets.
@@ -75,7 +75,7 @@ build.bat -solarcnqp28
 
 Both builds use zmac v1.3, assemble all four sets by default, verify the entire 8192-byte image against the original archive and SHA-1, and package verified MAME ROMs under roms/. A mismatch stops packaging and retains the comparison images in build/. No Python, zout/ or GitHub Actions.
 
-**Verification status (December 4, 2026):** User-executed Linux builds of v20261204-0001 through v20261204-0003 passed all four original-ROM byte comparisons. Current revision v20261204-0004 requires a new native build test; Windows remains untested.
+**Verification status (December 4, 2026):** User-executed Linux builds of v20261204-0001 through v20261204-0004 passed all four original-ROM byte comparisons. Current revision v20261204-0005 requires a new native build test; Windows remains untested.
 
 ```sh
 mame astrocde -cart roms/scnquer.bin -window -skip_gameinfo

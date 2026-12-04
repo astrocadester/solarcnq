@@ -1,6 +1,6 @@
 # Solar Conqueror Runtime Scan
 
-Revision: v20261204-0004
+Revision: v20261204-0005
 
 All four ROM images were decompressed and CRC32-verified. Each is 8192 bytes at $2000–$3FFF.
 
@@ -157,3 +157,16 @@ Static stream paths (yield is treated as eventual continuation, not immediate ex
 - $39D9: end, 23 commands
 
 The first prototype has two immediate END entry bytes followed by other material; their meaning is unresolved. Prototype 28 has an unresolved path at $35A9 that reaches bytes also referenced as a register image. These paths remain unclassified rather than inventing an operand format. Earlier prototype sound behavior needs tracing. The new source has not yet undergone native assembly comparison.
+
+## Native entry and data pass
+
+User verified v20261204-0004 (9634938): all four ROMs byte-identical with bundled zmac. New assembly verification remains pending.
+
+| Set | Native bytes | Text bytes | Fill bytes | Remaining raw bytes |
+|---|---:|---:|---:|---:|
+| solarcnqp | 44 | 40 | 190 | 7109 |
+| solarcnqp28 | 51 | 40 | 864 | 6455 |
+| solarcnqp39 | 21 | 40 | 0 | 7122 |
+| solarcnq | 21 | 40 | 0 | 7122 |
+
+Interrupt save/restore sequences, selected restart helpers, menu strings and uniform FF fill runs are explicit. BIOS inline operand boundaries and remaining startup code are open. Raw counts refer to address-annotated DB records, not necessarily executable code.

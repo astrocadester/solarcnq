@@ -1,4 +1,4 @@
-# build.ps1 - v20261204-0004
+# build.ps1 - v20261204-0005
 param([string]$Target = '')
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
@@ -33,7 +33,7 @@ foreach ($name in $targets) {
     Write-Host "[2/4] Assemble native Z80 source (zmac v1.3)"
     & $zmac -o $image -x $listing "$PSScriptRoot/src/$name/$name.asm"
     if ($LASTEXITCODE -ne 0) { throw "zmac failed: $name" }
-    Write-Host "[3/4] Verify against untouched original cartridge"
+    Write-Host "[3/4] Verify against original cartridge"
     $zip = [IO.Compression.ZipFile]::OpenRead("$PSScriptRoot/roms/original/$name.zip")
     try {
         $entry = $zip.GetEntry($member)

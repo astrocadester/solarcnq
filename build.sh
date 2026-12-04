@@ -40,7 +40,7 @@ for name in "${targets[@]}"; do
     "$zmac_bin" -o "$out/$member" -x "$out/$name.lst" "$source" || fail "Native assembly failed"
     [[ -s "$out/$member" && -s "$out/$name.lst" ]] || fail "Assembler output missing"
     [[ "$(stat -c %s "$out/$member")" == 8192 ]] || fail "Assembled ROM length mismatch"
-    echo '[3/4] Verify against untouched original cartridge'
+    echo '[3/4] Verify against original cartridge'
     unzip -p "roms/original/$name.zip" "$member" > "$out/original.bin" || fail "Unable to extract reference"
     [[ "$(stat -c %s "$out/original.bin")" == 8192 ]] || fail "Reference ROM length mismatch"
     actual_sha1=$(sha1sum "$out/$member")
