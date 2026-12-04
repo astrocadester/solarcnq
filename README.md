@@ -117,3 +117,5 @@ Recover event identities from gameplay call sites, resolve early prototype strea
 Comparative RE: [cross-ROM equivalence](docs/CROSS-ROM.md). Each cartridge remains an independent assembly product.
 
 Build compatibility update (v20261204-0007): the previous Linux build stopped at unsupported two-operand DS fill directives. All three fill regions use explicit DB bytes; native regression verification is pending.
+
+Verification update: v20261204-0007 passed all four Linux native builds and full original-ROM comparisons. v20261204-0008 expands object and pattern recovery; native verification is pending.

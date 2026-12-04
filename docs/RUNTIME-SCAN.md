@@ -187,3 +187,16 @@ See [cross-ROM equivalence](CROSS-ROM.md) for the actual matching regions.
 ### Build compatibility correction — v20261204-0007
 
 The user-executed v20261204-0006 Linux build stopped at the two `DS count,$FF` directives in solarcnqp.asm. Bundled zmac v1.3 does not accept this syntax. All three affected fill regions (1054 bytes total) now use explicit `DB $FF` under their existing named fill labels. These are classified fill data, not unclassified instructions. A fresh four-ROM native build is required.
+
+## Object and pattern pass — v20261204-0008
+
+User verified v20261204-0007 (51a5a9a): all four native builds matched all 32768 reference bytes and SHA-1 values.
+
+| Set | Newly classified bytes | Remaining raw bytes |
+|---|---:|---:|
+| solarcnqp | 56 | 6873 |
+| solarcnqp28 | 141 | 6152 |
+| solarcnqp39 | 1394 | 5053 |
+| solarcnq | 1394 | 5053 |
+
+Production object routines were decoded once. Early matches allow relocated absolute CALL/JP operands only when the destination remains within cartridge ROM and internal branches relocate consistently; ambiguous matches are left unclassified. Pattern records require dimensions consistent with adjacent pointer boundaries. Native verification of this revision is pending.

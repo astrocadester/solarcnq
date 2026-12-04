@@ -58,3 +58,51 @@ The following regions were classified from production and transferred to exact m
 | $3D12 | solarcnq | $3D12 | 76 | BITMAP_BYTES_3D12 |
 
 Relocation-aware matching of modified absolute targets remains a separate RE pass. Identical byte sequences alone do not establish runtime reachability; executable boundaries are selected from native entry and control-flow evidence.
+
+## v20261204-0008 — object routines
+
+| Production | ROM | Local | Bytes | Routine |
+|---|---|---|---:|---|
+| $274A | solarcnqp | $22B4 | 8 | DIVIDE_BY_50 |
+| $2781 | solarcnqp | $24CF | 40 | OBJECT_UPDATE_COORDINATES |
+| $3697 | solarcnqp | $2EA5 | 8 | DECREMENT_RECORD_COUNT |
+| $274A | solarcnqp28 | $2439 | 8 | DIVIDE_BY_50 |
+| $2781 | solarcnqp28 | $265A | 40 | OBJECT_UPDATE_COORDINATES |
+| $3308 | solarcnqp28 | $3069 | 11 | OBJECT_RESTORE_FLAGS |
+| $334B | solarcnqp28 | $30AC | 20 | OBJECT_SET_MAGIC_POINTER |
+| $3445 | solarcnqp28 | $3168 | 28 | OBJECT_COMPARE_COORDINATES |
+| $369F | solarcnqp28 | $3398 | 34 | REFRESH_RECORD_FLAGS |
+| $26D3 | solarcnqp39 | $26D3 | 10 | OBJECT_INDEX_DISPATCH |
+| $26FD | solarcnqp39 | $26FD | 77 | OBJECT_INIT_SLOT |
+| $274A | solarcnqp39 | $274A | 8 | DIVIDE_BY_50 |
+| $2752 | solarcnqp39 | $2752 | 47 | OBJECT_ALLOCATE_SLOT |
+| $2781 | solarcnqp39 | $2781 | 40 | OBJECT_UPDATE_COORDINATES |
+| $27A9 | solarcnqp39 | $27A9 | 26 | OBJECT_WRITE_DESCRIPTOR |
+| $27C3 | solarcnqp39 | $27C3 | 53 | UPDATE_VIDEO_PATTERN |
+| $27F8 | solarcnqp39 | $27F8 | 6 | UPDATE_COLOR_STATE |
+| $27FE | solarcnqp39 | $27FE | 48 | OBJECT_ALLOCATE_SECOND_SLOT |
+| $3308 | solarcnqp39 | $3308 | 11 | OBJECT_RESTORE_FLAGS |
+| $3323 | solarcnqp39 | $3323 | 40 | OBJECT_REFRESH_FLAGS |
+| $334B | solarcnqp39 | $334B | 20 | OBJECT_SET_MAGIC_POINTER |
+| $335F | solarcnqp39 | $335F | 19 | OBJECT_SCAN_EIGHT |
+| $3445 | solarcnqp39 | $3445 | 28 | OBJECT_COMPARE_COORDINATES |
+| $3697 | solarcnqp39 | $3697 | 8 | DECREMENT_RECORD_COUNT |
+| $369F | solarcnqp39 | $369F | 34 | REFRESH_RECORD_FLAGS |
+| $26D3 | solarcnq | $26D3 | 10 | OBJECT_INDEX_DISPATCH |
+| $26FD | solarcnq | $26FD | 77 | OBJECT_INIT_SLOT |
+| $274A | solarcnq | $274A | 8 | DIVIDE_BY_50 |
+| $2752 | solarcnq | $2752 | 47 | OBJECT_ALLOCATE_SLOT |
+| $2781 | solarcnq | $2781 | 40 | OBJECT_UPDATE_COORDINATES |
+| $27A9 | solarcnq | $27A9 | 26 | OBJECT_WRITE_DESCRIPTOR |
+| $27C3 | solarcnq | $27C3 | 53 | UPDATE_VIDEO_PATTERN |
+| $27F8 | solarcnq | $27F8 | 6 | UPDATE_COLOR_STATE |
+| $27FE | solarcnq | $27FE | 48 | OBJECT_ALLOCATE_SECOND_SLOT |
+| $3308 | solarcnq | $3308 | 11 | OBJECT_RESTORE_FLAGS |
+| $3323 | solarcnq | $3323 | 40 | OBJECT_REFRESH_FLAGS |
+| $334B | solarcnq | $334B | 20 | OBJECT_SET_MAGIC_POINTER |
+| $335F | solarcnq | $335F | 19 | OBJECT_SCAN_EIGHT |
+| $3445 | solarcnq | $3445 | 28 | OBJECT_COMPARE_COORDINATES |
+| $3697 | solarcnq | $3697 | 8 | DECREMENT_RECORD_COUNT |
+| $369F | solarcnq | $369F | 34 | REFRESH_RECORD_FLAGS |
+
+Unique relocation-compatible instruction matches are candidates for equivalent semantics, not proof of identical external callees. Original absolute operands are retained.
