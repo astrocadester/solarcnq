@@ -372,3 +372,16 @@ Embedded record format: one payload-length byte, two big-endian destination addr
 | solarcnq | 0 | 15 |
 
 Some sound-adjacent records remain semantically unidentified despite being grouped as explicit data; byte-count classification is not complete RE. Native verification pending.
+
+## Remaining executable recovery — v20261204-0023
+
+User verified all four builds at 0022 (8ad2b24). This pass recovers additional native code, BIOS commands, display strings and lookup values. The late pattern at $2A2F has dimensions 2 bytes by 6 rows and is rendered inline. Boundary attempts that did not decode exactly were left raw.
+
+| Set | New bytes | Remaining raw bytes |
+|---|---:|---:|
+| solarcnqp | 478 | 4 |
+| solarcnqp28 | 951 | 168 |
+| solarcnqp39 | 13 | 2 |
+| solarcnq | 13 | 2 |
+
+Native verification pending.

@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3EA5
 ; Original   : solarcnqp39.bin — SHA-1 eba87f0296ff0759eb25a094ea98fd05d9eb91b6
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0022
+; Revision   : v20261204-0023
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -1784,8 +1784,17 @@ NATIVE_2A1E:
 ;*******************************************************************************
 PLAYER_DISPLAY_DESCRIPTOR:
         DB      $20,$DE
-        DW      $2F06,$022A
-        DB      $06,$0A,$AA,$2A,$AA,$AF,$FE,$AF,$FE,$2A,$AA,$0A,$AA ; $2A30
+        DW      $2F06
+        DB      $2A
+
+PATTERN_2A2F:
+        DB      $02,$06 ; Width, height
+        DB      $0A,$AA ; . . 2 2 2 2 2 2
+        DB      $2A,$AA ; . 2 2 2 2 2 2 2
+        DB      $AF,$FE ; 2 2 3 3 3 3 3 2
+        DB      $AF,$FE ; 2 2 3 3 3 3 3 2
+        DB      $2A,$AA ; . 2 2 2 2 2 2 2
+        DB      $0A,$AA ; . . 2 2 2 2 2 2
 
 ;*******************************************************************************
 ; BIOS macro stream for player display.
