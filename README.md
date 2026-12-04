@@ -25,7 +25,7 @@ Astrocade
 
 ## Disassembly
 
-**Revision:** `v20261204-0002`
+**Revision:** `v20261204-0003`
 
 Four independent 8 KB cartridge source trees, all at $2000–$3FFF. Each is the single authoritative assembly source for its ROM revision. The initial source identifies the cartridge restart vectors and the late-revision sound dispatcher, port-write handlers and command table. Remaining unclassified bytes are explicit DB records pending analysis.
 
@@ -42,4 +42,4 @@ All four revisions contain the cartridge-local sound interpreter: 14 commands in
 
 Linux: `./build.sh` builds all four sets; `./build.sh -solarcnqp28` selects one. Windows: `build.bat` or `build.bat -solarcnqp28`. Bundled zmac v1.3 is used directly. Linux requires unzip, zip, cmp, sha1sum and stat; Windows requires PowerShell. Output is under `build/<romset>/`, with the original MAME member name, listing and ZIP. Original archives are unchanged. No Python or GitHub Actions.
 
-**Verification status:** All original images decompressed and CRC32-verified; SHA-1 values calculated from the images. The user verified all four native zmac builds byte-identical at v20261204-0001. The expanded v20261204-0002 sources require a new native build check.
+**Verification status:** All original images decompressed and CRC32-verified; SHA-1 values calculated from the images. The user verified all four native zmac builds byte-identical at v20261204-0001 and v20261204-0002. The expanded v20261204-0003 sources require a new native build check.

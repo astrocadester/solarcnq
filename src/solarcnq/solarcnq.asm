@@ -1,4 +1,4 @@
-; solarcnq.asm - v20261204-0002
+; solarcnq.asm - v20261204-0003
 ; Solar Conqueror - Bally Astrocade Z80 cartridge.
 ; Original ROM SHA-1: 3185285687a1b4f643329bea94cba398e1b3ed4b
 ; Initial source: cartridge vectors and confirmed sound dispatch.
@@ -689,13 +689,124 @@ SOUND_COMMAND_TABLE:
         DW SOUND_END_STREAM ; command $0E
         DW SOUND_JUMP_STREAM ; command $0F
 
-UNCLASSIFIED_3F79:
-        DB $3A,$48,$4F,$A7,$C8,$21,$49,$4F,$7E,$A7,$C4,$FE,$3F,$23,$7E,$A7 ; $3F79
-        DB $C8,$35,$21,$4B,$4F,$CD,$94,$3F,$21,$53,$4F,$CB,$7E,$C8,$4E,$5D ; $3F89
-        DB $54,$CB,$51,$C4,$F8,$3F,$23,$35,$C0,$D5,$23,$7E,$2B,$77,$23,$23 ; $3F99
-        DB $5E,$23,$56,$23,$7A,$93,$BE,$30,$02,$36,$01,$7E,$CB,$41,$28,$02 ; $3FA9
-        DB $ED,$44,$23,$CB,$61,$20,$2B,$86,$77,$43,$BB,$38,$0A,$42,$BA,$30 ; $3FB9
-        DB $06,$23,$4E,$ED,$79,$D1,$C9,$CB,$49,$28,$07,$79,$EE,$01,$E3,$77 ; $3FC9
-        DB $E3,$4F,$CB,$41,$72,$20,$01,$73,$78,$CB,$59,$28,$03,$2B,$34,$23 ; $3FD9
-        DB $18,$DF,$7A,$93,$47,$ED,$5F,$90,$D2,$F0,$3F,$80,$83,$18,$D2,$3E ; $3FE9
-        DB $02,$32,$4A,$4F,$C9,$35,$C9 ; $3FF9
+; Periodic sound update and modulator service.
+
+SOUND_TICK:
+        LD A,($4F48)
+        AND A
+        RET Z
+        LD HL,$4F49
+        LD A,(HL)
+        AND A
+        CALL NZ,SOUND_DEC_AUX
+        INC HL
+        LD A,(HL)
+        AND A
+        RET Z
+        DEC (HL)
+        LD HL,$4F4B
+        CALL SOUND_UPDATE_MODULATOR
+        LD HL,$4F53
+
+SOUND_UPDATE_MODULATOR:
+        BIT 7,(HL)
+        RET Z
+        LD C,(HL)
+        LD E,L
+        LD D,H
+        BIT 2,C
+        CALL NZ,SOUND_HOLD_COUNTDOWN
+        INC HL
+        DEC (HL)
+        RET NZ
+        PUSH DE
+        INC HL
+        LD A,(HL)
+        DEC HL
+        LD (HL),A
+        INC HL
+        INC HL
+        LD E,(HL)
+        INC HL
+        LD D,(HL)
+        INC HL
+        LD A,D
+        SUB E
+        CP (HL)
+        JR NC,SOUND_3FB4
+        LD (HL),$01
+
+SOUND_3FB4:
+        LD A,(HL)
+        BIT 0,C
+        JR Z,SOUND_3FBB
+        NEG
+
+SOUND_3FBB:
+        INC HL
+        BIT 4,C
+        JR NZ,SOUND_3FEB
+        ADD A,(HL)
+        LD (HL),A
+        LD B,E
+        CP E
+        JR C,SOUND_3FD0
+        LD B,D
+        CP D
+        JR NC,SOUND_3FD0
+
+SOUND_3FCA:
+        INC HL
+        LD C,(HL)
+        OUT (C),A
+        POP DE
+        RET
+
+SOUND_3FD0:
+        BIT 1,C
+        JR Z,SOUND_3FDB
+        LD A,C
+        XOR $01
+        EX (SP),HL
+        LD (HL),A
+        EX (SP),HL
+        LD C,A
+
+SOUND_3FDB:
+        BIT 0,C
+        LD (HL),D
+        JR NZ,SOUND_3FE1
+        LD (HL),E
+
+SOUND_3FE1:
+        LD A,B
+        BIT 3,C
+        JR Z,SOUND_3FE9
+        DEC HL
+        INC (HL)
+        INC HL
+
+SOUND_3FE9:
+        JR SOUND_3FCA
+
+SOUND_3FEB:
+        LD A,D
+        SUB E
+        LD B,A
+        LD A,R
+
+SOUND_3FF0:
+        SUB B
+        JP NC,SOUND_3FF0
+        ADD A,B
+        ADD A,E
+        JR SOUND_3FCA
+
+SOUND_HOLD_COUNTDOWN:
+        LD A,$02
+        LD ($4F4A),A
+        RET
+
+SOUND_DEC_AUX:
+        DEC (HL)
+        RET

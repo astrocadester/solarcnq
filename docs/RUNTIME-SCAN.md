@@ -1,6 +1,6 @@
 # Solar Conqueror Runtime Scan
 
-Revision: v20261204-0002
+Revision: v20261204-0003
 
 All four ROM images were decompressed and CRC32-verified. Each is 8192 bytes at $2000–$3FFF.
 
@@ -47,3 +47,30 @@ The earlier tables end immediately before the periodic sound update routine (at 
 The modulator setup consumes six stream bytes: initial control byte, four parameters, and a final parameter. It initializes two additional record bytes to 1 and 0. Control bit 2 sets the main countdown to $FF. Detailed modulation field meanings and tick timing remain to be audited. Early end/restore behavior differs from late revisions; the table describes the common role, not exact equivalence.
 
 Baseline v20261204-0001: user reported all four native ZMAC builds byte-identical (32768 bytes). This revision requires a fresh build check.
+
+## Periodic modulation service
+
+The same 135-byte periodic service is present in all four revisions, with relocated internal calls and jumps. Native instruction boundaries have been checked against the address-annotated bytes of the previously verified source.
+
+| Set | Periodic service | Modulator service |
+|---|---|---|
+| solarcnqp | $3537 | $3552 |
+| solarcnqp28 | $37D8 | $37F3 |
+| solarcnqp39 / solarcnq | $3F79 | $3F94 |
+
+Shared RAM: $4F44 current stream pointer; $4F46 saved stream pointer; $4F48 playback-active state; $4F49 auxiliary countdown; $4F4A main countdown. Modulator records occupy $4F4B–$4F52 and $4F53–$4F5A.
+
+| Record offset | Meaning from native instructions |
+|---:|---|
+| 0 | Control flags |
+| 1 | Current update countdown (initialized to 1) |
+| 2 | Reload interval |
+| 3 | Lower bound |
+| 4 | Upper bound |
+| 5 | Step magnitude |
+| 6 | Current accumulator (initialized to zero) |
+| 7 | Output port |
+
+Control bit 7 enables the record; bit 0 selects negative step; bit 1 toggles direction at a boundary; bit 2 holds the main countdown at 2 on each active tick (setup initially writes $FF); bit 3 increments step at a boundary; bit 4 selects a refresh-register-derived value rather than the accumulator path. The random reduction loop uses upper minus lower as divisor; its normal operation requires a nonzero range. These are static instruction semantics, not measured audio or timing.
+
+Earlier prototype command handlers are now native assembly too. Their end/reset paths differ in when modulators and hardware are cleared; preserve those differences. User verified v20261204-0002 at commit 5a90ce8: all four native zmac builds matched all 32768 original bytes. The new revision needs the same independent check.

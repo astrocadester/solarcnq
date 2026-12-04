@@ -1,4 +1,4 @@
-; solarcnqp28.asm - v20261204-0002
+; solarcnqp28.asm - v20261204-0003
 ; Solar Conqueror - Bally Astrocade Z80 cartridge.
 ; Original ROM SHA-1: 90900ec2c1fb9d476db22fd479400a6315230f9f
 ; Initial source: cartridge vectors and confirmed sound dispatch.
@@ -452,30 +452,100 @@ SOUND_WRITE_PORT:
         OUT (C),A
         RET
 
-SOUND_HANDLER_3740:
-        DB $EB,$5E,$23,$56,$C9 ; $3740
 
-SOUND_HANDLER_3745:
-        DB $1A,$32,$49,$4F,$13,$C9 ; $3745
+SOUND_JUMP_STREAM:
+        EX DE,HL
+        LD E,(HL)
+        INC HL
+        LD D,(HL)
+        RET
 
-SOUND_HANDLER_374B:
-        DB $E1,$1A,$32,$4A,$4F,$13,$EB,$22,$44,$4F,$C9 ; $374B
+SOUND_SET_AUX_COUNTDOWN:
+        LD A,(DE)
+        LD ($4F49),A
+        INC DE
+        RET
 
-SOUND_HANDLER_3756:
-        DB $E1,$CD,$AC,$37,$2A,$46,$4F,$7C,$B5,$C8,$22,$44,$4F,$3E,$01,$32 ; $3756
-        DB $48,$4F,$C9,$CD,$AC,$37,$32,$4A,$4F,$67,$6F,$22,$46,$4F,$C9 ; $3766
+SOUND_YIELD:
+        POP HL
+        LD A,(DE)
+        LD ($4F4A),A
+        INC DE
+        EX DE,HL
+        LD ($4F44),HL
+        RET
 
-SOUND_HANDLER_3775:
-        DB $01,$18,$08,$1A,$13,$6F,$1A,$13,$67,$ED,$B3,$C9 ; $3775
+SOUND_END_STREAM:
+        POP HL
+        CALL SOUND_CLEAR_PORTS
+        LD HL,($4F46)
+        LD A,H
+        OR L
+        RET Z
+        LD ($4F44),HL
+        LD A,$01
+        LD ($4F48),A
+        RET
 
-SOUND_HANDLER_3781:
-        DB $21,$4B,$4F,$18,$03 ; $3781
+SOUND_RESET:
+        CALL SOUND_CLEAR_PORTS
+        LD ($4F4A),A
+        LD H,A
+        LD L,A
+        LD ($4F46),HL
+        RET
 
-SOUND_HANDLER_3786:
-        DB $21,$53,$4F,$CD,$A7,$37,$CB,$57,$28,$05,$3E,$FF,$32,$4A,$4F,$36 ; $3786
-        DB $01,$23,$CD,$A7,$37,$CD,$A7,$37,$CD,$A7,$37,$CD,$A7,$37,$36,$00 ; $3796
-        DB $23,$1A,$13,$77,$23,$C9,$CD,$15,$37,$01,$18,$08,$ED,$79,$10,$FC ; $37A6
-        DB $32,$48,$4F,$C9 ; $37B6
+SOUND_WRITE_BLOCK:
+        LD BC,$0818
+        LD A,(DE)
+        INC DE
+        LD L,A
+        LD A,(DE)
+        INC DE
+        LD H,A
+        OTIR
+        RET
+
+SOUND_SETUP_MODULATOR_1:
+        LD HL,$4F4B
+        JR SOUND_3789
+
+SOUND_SETUP_MODULATOR_2:
+        LD HL,$4F53
+
+SOUND_3789:
+        CALL SOUND_COPY_BYTE
+        BIT 2,A
+        JR Z,SOUND_3795
+        LD A,$FF
+        LD ($4F4A),A
+
+SOUND_3795:
+        LD (HL),$01
+        INC HL
+        CALL SOUND_COPY_BYTE
+        CALL SOUND_COPY_BYTE
+        CALL SOUND_COPY_BYTE
+        CALL SOUND_COPY_BYTE
+        LD (HL),$00
+        INC HL
+
+SOUND_COPY_BYTE:
+        LD A,(DE)
+        INC DE
+        LD (HL),A
+        INC HL
+        RET
+
+SOUND_CLEAR_PORTS:
+        CALL SOUND_DISABLE_MODULATORS
+        LD BC,$0818
+
+SOUND_37B2:
+        OUT (C),A
+        DJNZ SOUND_37B2
+        LD ($4F48),A
+        RET
 
 SOUND_COMMAND_TABLE:
         DW SOUND_WRITE_PORT_10 ; command $00
@@ -486,25 +556,137 @@ SOUND_COMMAND_TABLE:
         DW SOUND_WRITE_PORT_15 ; command $05
         DW SOUND_WRITE_PORT_16 ; command $06
         DW SOUND_WRITE_PORT_17 ; command $07
-        DW SOUND_HANDLER_3775 ; command $08
-        DW SOUND_HANDLER_3781 ; command $09
-        DW SOUND_HANDLER_3786 ; command $0A
-        DW SOUND_HANDLER_3745 ; command $0B
-        DW SOUND_HANDLER_374B ; command $0C
-        DW SOUND_HANDLER_3756 ; command $0D
-        DW SOUND_HANDLER_3740 ; command $0E
+        DW SOUND_WRITE_BLOCK ; command $08
+        DW SOUND_SETUP_MODULATOR_1 ; command $09
+        DW SOUND_SETUP_MODULATOR_2 ; command $0A
+        DW SOUND_SET_AUX_COUNTDOWN ; command $0B
+        DW SOUND_YIELD ; command $0C
+        DW SOUND_END_STREAM ; command $0D
+        DW SOUND_JUMP_STREAM ; command $0E
 
 ; Remaining original bytes.
-        DB $3A ; $37D8
-        DB $48,$4F,$A7,$C8,$21,$49,$4F,$7E,$A7,$C4,$5D,$38,$23,$7E,$A7,$C8 ; $37D9
-        DB $35,$21,$4B,$4F,$CD,$F3,$37,$21,$53,$4F,$CB,$7E,$C8,$4E,$5D,$54 ; $37E9
-        DB $CB,$51,$C4,$57,$38,$23,$35,$C0,$D5,$23,$7E,$2B,$77,$23,$23,$5E ; $37F9
-        DB $23,$56,$23,$7A,$93,$BE,$30,$02,$36,$01,$7E,$CB,$41,$28,$02,$ED ; $3809
-        DB $44,$23,$CB,$61,$20,$2B,$86,$77,$43,$BB,$38,$0A,$42,$BA,$30,$06 ; $3819
-        DB $23,$4E,$ED,$79,$D1,$C9,$CB,$49,$28,$07,$79,$EE,$01,$E3,$77,$E3 ; $3829
-        DB $4F,$CB,$41,$72,$20,$01,$73,$78,$CB,$59,$28,$03,$2B,$34,$23,$18 ; $3839
-        DB $DF,$7A,$93,$47,$ED,$5F,$90,$D2,$4F,$38,$80,$83,$18,$D2,$3E,$02 ; $3849
-        DB $32,$4A,$4F,$C9,$35,$C9,$FF,$01,$55,$54,$00,$01,$AA,$A4,$00,$05 ; $3859
+; Periodic sound update and modulator service.
+
+SOUND_TICK:
+        LD A,($4F48)
+        AND A
+        RET Z
+        LD HL,$4F49
+        LD A,(HL)
+        AND A
+        CALL NZ,SOUND_DEC_AUX
+        INC HL
+        LD A,(HL)
+        AND A
+        RET Z
+        DEC (HL)
+        LD HL,$4F4B
+        CALL SOUND_UPDATE_MODULATOR
+        LD HL,$4F53
+
+SOUND_UPDATE_MODULATOR:
+        BIT 7,(HL)
+        RET Z
+        LD C,(HL)
+        LD E,L
+        LD D,H
+        BIT 2,C
+        CALL NZ,SOUND_HOLD_COUNTDOWN
+        INC HL
+        DEC (HL)
+        RET NZ
+        PUSH DE
+        INC HL
+        LD A,(HL)
+        DEC HL
+        LD (HL),A
+        INC HL
+        INC HL
+        LD E,(HL)
+        INC HL
+        LD D,(HL)
+        INC HL
+        LD A,D
+        SUB E
+        CP (HL)
+        JR NC,SOUND_3813
+        LD (HL),$01
+
+SOUND_3813:
+        LD A,(HL)
+        BIT 0,C
+        JR Z,SOUND_381A
+        NEG
+
+SOUND_381A:
+        INC HL
+        BIT 4,C
+        JR NZ,SOUND_384A
+        ADD A,(HL)
+        LD (HL),A
+        LD B,E
+        CP E
+        JR C,SOUND_382F
+        LD B,D
+        CP D
+        JR NC,SOUND_382F
+
+SOUND_3829:
+        INC HL
+        LD C,(HL)
+        OUT (C),A
+        POP DE
+        RET
+
+SOUND_382F:
+        BIT 1,C
+        JR Z,SOUND_383A
+        LD A,C
+        XOR $01
+        EX (SP),HL
+        LD (HL),A
+        EX (SP),HL
+        LD C,A
+
+SOUND_383A:
+        BIT 0,C
+        LD (HL),D
+        JR NZ,SOUND_3840
+        LD (HL),E
+
+SOUND_3840:
+        LD A,B
+        BIT 3,C
+        JR Z,SOUND_3848
+        DEC HL
+        INC (HL)
+        INC HL
+
+SOUND_3848:
+        JR SOUND_3829
+
+SOUND_384A:
+        LD A,D
+        SUB E
+        LD B,A
+        LD A,R
+
+SOUND_384F:
+        SUB B
+        JP NC,SOUND_384F
+        ADD A,B
+        ADD A,E
+        JR SOUND_3829
+
+SOUND_HOLD_COUNTDOWN:
+        LD A,$02
+        LD ($4F4A),A
+        RET
+
+SOUND_DEC_AUX:
+        DEC (HL)
+        RET
+        DB $FF,$01,$55,$54,$00,$01,$AA,$A4,$00,$05 ; $385F
         DB $AA,$A5,$00,$16,$AA,$A9,$40,$5A,$BF,$EA,$50,$6A,$BF,$EA,$90,$6A ; $3869
         DB $FA,$FA,$90,$6B,$FA,$FE,$90,$6B,$EA,$BE,$90,$6B,$EA,$BE,$90,$6B ; $3879
         DB $EA,$BE,$90,$6B,$FA,$FE,$90,$6A,$FA,$FA,$90,$6A,$BF,$EA,$90,$5A ; $3889
