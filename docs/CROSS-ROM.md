@@ -119,3 +119,30 @@ Unique relocation-compatible instruction matches are candidates for equivalent s
 | $36F5 | solarcnq | $36F5 | 204 | UPDATE_RELATIVE_OBJECT |
 | $37C1 | solarcnq | $37C1 | 34 | UPDATE_PATTERN_FLAGS |
 | $37E3 | solarcnq | $37E3 | 58 | SELECT_PATTERN_RENDER_MODE |
+
+## v20261204-0010 — gameplay routines
+
+| Production | ROM | Local | Bytes | Routine |
+|---|---|---|---:|---|
+| $282E | solarcnqp39 | $282E | 59 | CHECK_OBJECT_SPACING |
+| $2869 | solarcnqp39 | $2869 | 257 | UPDATE_TRACKING_OBJECT |
+| $315E | solarcnqp39 | $315E | 77 | INITIALIZE_PLAYER_STATE |
+| $31E3 | solarcnqp39 | $31E3 | 8 | MAKE_BIT_MASK |
+| $31EB | solarcnqp39 | $31EB | 6 | READ_PLAYER_FLAGS |
+| $31F1 | solarcnqp39 | $31F1 | 57 | INITIALIZE_VIDEO_ROWS |
+| $3232 | solarcnqp39 | $3232 | 77 | INITIALIZE_INDEXED_RECORD |
+| $328F | solarcnqp39 | $328F | 49 | SCAN_OBJECT_RECORDS |
+| $3372 | solarcnqp39 | $3372 | 83 | UPDATE_PATTERN_OBJECT |
+| $33C5 | solarcnqp39 | $33C5 | 128 | UPDATE_OBJECT_GROUPS |
+| $355D | solarcnqp39 | $355D | 109 | INITIALIZE_MOVING_RECORDS |
+| $282E | solarcnq | $282E | 59 | CHECK_OBJECT_SPACING |
+| $2869 | solarcnq | $2869 | 257 | UPDATE_TRACKING_OBJECT |
+| $315E | solarcnq | $315E | 77 | INITIALIZE_PLAYER_STATE |
+| $31E3 | solarcnq | $31E3 | 8 | MAKE_BIT_MASK |
+| $31EB | solarcnq | $31EB | 6 | READ_PLAYER_FLAGS |
+| $31F1 | solarcnq | $31F1 | 57 | INITIALIZE_VIDEO_ROWS |
+| $3232 | solarcnq | $3232 | 77 | INITIALIZE_INDEXED_RECORD |
+| $328F | solarcnq | $328F | 49 | SCAN_OBJECT_RECORDS |
+| $3372 | solarcnq | $3372 | 83 | UPDATE_PATTERN_OBJECT |
+| $33C5 | solarcnq | $33C5 | 128 | UPDATE_OBJECT_GROUPS |
+| $355D | solarcnq | $355D | 109 | INITIALIZE_MOVING_RECORDS |

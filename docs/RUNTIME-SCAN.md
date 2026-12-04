@@ -213,3 +213,16 @@ User reported all four native builds passed at v20261204-0008 (f51e96a). Current
 | solarcnq | 296 | 0 | 0 | 313 | 4740 |
 
 Prototype pattern tables are bounded by their first target. Pattern width and height are checked against the next distinct pointer; entries that do not fit remain numeric references. Late ROM movement and rendering routines use local labels and preserve original operands. Matching early routines require unique instruction matches with consistent internal branch relocation. No new source dependencies.
+
+## Native gameplay pass — v20261204-0010
+
+User reported all four native builds passed at v20261204-0009 (ec36cef). Current revision requires independent native verification.
+
+| ROM | Newly classified bytes | Remaining raw bytes |
+|---|---:|---:|
+| solarcnqp | 0 | 6007 |
+| solarcnqp28 | 0 | 5110 |
+| solarcnqp39 | 910 | 3830 |
+| solarcnq | 910 | 3830 |
+
+Production instruction sequences were matched across revisions, allowing relocated absolute branch targets and verified INDEXW/INDEXB inline ROM pointers. Internal branches must relocate consistently; ambiguous matches remain raw. Source files remain independent.
