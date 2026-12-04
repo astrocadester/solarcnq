@@ -106,3 +106,16 @@ Relocation-aware matching of modified absolute targets remains a separate RE pas
 | $369F | solarcnq | $369F | 34 | REFRESH_RECORD_FLAGS |
 
 Unique relocation-compatible instruction matches are candidates for equivalent semantics, not proof of identical external callees. Original absolute operands are retained.
+
+## v20261204-0009 — movement and rendering
+
+| Production | ROM | Local | Bytes | Routine |
+|---|---|---|---:|---|
+| $37C1 | solarcnqp | $2FAA | 34 | UPDATE_PATTERN_FLAGS |
+| $37C1 | solarcnqp28 | $3490 | 34 | UPDATE_PATTERN_FLAGS |
+| $36F5 | solarcnqp39 | $36F5 | 204 | UPDATE_RELATIVE_OBJECT |
+| $37C1 | solarcnqp39 | $37C1 | 34 | UPDATE_PATTERN_FLAGS |
+| $37E3 | solarcnqp39 | $37E3 | 58 | SELECT_PATTERN_RENDER_MODE |
+| $36F5 | solarcnq | $36F5 | 204 | UPDATE_RELATIVE_OBJECT |
+| $37C1 | solarcnq | $37C1 | 34 | UPDATE_PATTERN_FLAGS |
+| $37E3 | solarcnq | $37E3 | 58 | SELECT_PATTERN_RENDER_MODE |

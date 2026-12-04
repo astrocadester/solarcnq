@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3702
 ; Original   : solarcnqp28.bin — SHA-1 90900ec2c1fb9d476db22fd479400a6315230f9f
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0008
+; Revision   : v20261204-0009
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -670,15 +670,42 @@ NATIVE_33E2:
         DB $08,$57,$DD,$7E,$03,$80,$5F,$18,$1B,$DD,$7E,$03,$CB,$43,$28,$06 ; $345E
         DB $80,$80,$C6,$06,$18,$08,$D6,$0E,$CB,$69,$28,$02,$D6,$08,$5F,$DD ; $346E
         DB $7E,$04,$80,$57,$21,$09,$4F,$E5,$CD,$83,$26,$E1,$71,$C9,$02,$04 ; $347E
-        DB $06,$08,$7E,$E6,$07,$CA,$97,$34,$34,$CB,$5E,$CB,$9E,$20,$15,$CB ; $348E
-        DB $7E,$C8,$7E,$EE,$81,$77,$DB,$08,$E5,$CD,$B2,$34,$E1,$DB,$08,$A7 ; $349E
-        DB $C8,$CB,$F6,$C9,$CB,$66,$28,$15,$11,$F4,$34,$CB,$6E,$3E,$08,$28 ; $34AE
-        DB $02,$3E,$10,$D9,$47,$D9,$0E,$27,$3E,$01,$C3,$DE,$34,$11,$EC,$34 ; $34BE
-        DB $CB,$6E,$0E,$26,$3E,$02,$28,$04,$0E,$24,$3E,$04,$D9,$06,$02,$D9 ; $34CE
-        DB $08,$23,$7E,$D3,$0C,$23,$7E,$23,$66,$6F,$D9,$C3,$DE,$33,$A0,$A2 ; $34DE
-        DB $0A,$08,$0A,$08,$A0,$A2,$20,$20,$80,$80,$20,$20,$80,$20,$20,$20 ; $34EE
-        DB $80,$80,$20,$20,$80,$20,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $34FE
-        DB $FF,$FF ; $350E
+        DB $06,$08 ; $348E
+
+; ===========================================================================
+; Advance pattern state and test the intercept register.
+; ===========================================================================
+
+UPDATE_PATTERN_FLAGS:
+        LD A,(HL)
+        AND $07
+        JP Z,NATIVE_3497
+        INC (HL)
+
+NATIVE_3497:
+        BIT 3,(HL)
+        RES 3,(HL)
+        JR NZ,$34B2
+        BIT 7,(HL)
+        RET Z
+        LD A,(HL)
+        XOR $81
+        LD (HL),A
+        IN A,($08)
+        PUSH HL
+        CALL $34B2
+        POP HL
+        IN A,($08)
+        AND A
+        RET Z
+        SET 6,(HL)
+        RET
+        DB $CB,$66,$28,$15,$11,$F4,$34,$CB,$6E,$3E,$08,$28,$02,$3E,$10,$D9 ; $34B2
+        DB $47,$D9,$0E,$27,$3E,$01,$C3,$DE,$34,$11,$EC,$34,$CB,$6E,$0E,$26 ; $34C2
+        DB $3E,$02,$28,$04,$0E,$24,$3E,$04,$D9,$06,$02,$D9,$08,$23,$7E,$D3 ; $34D2
+        DB $0C,$23,$7E,$23,$66,$6F,$D9,$C3,$DE,$33,$A0,$A2,$0A,$08,$0A,$08 ; $34E2
+        DB $A0,$A2,$20,$20,$80,$80,$20,$20,$80,$20,$20,$20,$80,$80,$20,$20 ; $34F2
+        DB $80,$20,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; $3502
 ; Bank 1
 SOUND_EVENT_00:
         DB $02
@@ -1310,70 +1337,657 @@ BITMAP_BYTES_3D12:
         DB $05,$AA,$A5,$00
         DB $01,$AA,$A4,$00
         DB $01,$55,$54,$00
-        DB $FF,$FF,$FF,$FF,$40,$39,$50,$39,$60,$39,$6E,$39,$7E,$39,$8E,$39 ; $38AC
-        DB $9E,$39,$AC,$39,$BC,$39,$DC,$39,$FC,$39,$1C,$3A,$3C,$3A,$4E,$3A ; $38BC
-        DB $5C,$3A,$62,$3A,$66,$3A,$7E,$3A,$B6,$3A,$FE,$3A,$6C,$3A,$8C,$3A ; $38CC
-        DB $C8,$3A,$1E,$3B,$72,$3A,$9A,$3A,$DA,$3A,$3E,$3B,$78,$3A,$A8,$3A ; $38DC
-        DB $EC,$3A,$5E,$3B,$7E,$3B,$90,$3B,$A0,$3B,$B2,$3B,$C4,$3B,$C4,$3B ; $38EC
-        DB $D2,$3B,$D2,$3B,$E0,$3B,$E6,$3B,$EC,$3B,$E0,$3B,$F6,$3B,$F6,$3B ; $38FC
-        DB $02,$3C,$02,$3C,$0E,$3C,$1A,$3C,$0E,$3C,$1A,$3C,$26,$3C,$26,$3C ; $390C
-        DB $2A,$3C,$2A,$3C,$2E,$3C,$2E,$3C,$34,$3C,$34,$3C,$3A,$3C,$3A,$3C ; $391C
-        DB $48,$3C,$48,$3C,$56,$3C,$56,$3C,$68,$3C,$68,$3C,$7A,$3C,$80,$3C ; $392C
-        DB $8E,$3C,$7A,$3C,$02,$07,$03,$00,$03,$00,$0F,$C0,$0E,$C0,$3E,$F0 ; $393C
-        DB $38,$B0,$30,$30,$02,$07,$00,$3C,$03,$FC,$3F,$B0,$FA,$F0,$EA,$C0 ; $394C
-        DB $0B,$C0,$0F,$00,$02,$06,$00,$00,$FC,$00,$2F,$C0,$0A,$FC,$2F,$C0 ; $395C
-        DB $FC,$00,$02,$07,$0F,$00,$0B,$C0,$EA,$C0,$FA,$F0,$3F,$B0,$03,$FC ; $396C
-        DB $00,$3C,$02,$07,$30,$30,$38,$B0,$3E,$F0,$0E,$C0,$0F,$C0,$03,$00 ; $397C
-        DB $03,$00,$02,$07,$00,$F0,$03,$E0,$03,$AB,$0F,$AF,$0E,$FC,$3F,$C0 ; $398C
-        DB $3C,$00,$02,$06,$00,$00,$00,$FC,$0F,$E0,$FE,$80,$0F,$E0,$00,$FC ; $399C
-        DB $02,$07,$F0,$00,$FF,$00,$3B,$F0,$3E,$BC,$0E,$AC,$0F,$80,$03,$C0 ; $39AC
-        DB $03,$0A,$01,$54,$00,$06,$A9,$00,$10,$00,$40,$60,$00,$90,$60,$00 ; $39BC
-        DB $90,$60,$00,$90,$60,$00,$90,$10,$00,$40,$06,$A9,$00,$01,$54,$00 ; $39CC
-        DB $03,$0A,$02,$A8,$00,$09,$56,$00,$25,$55,$80,$94,$01,$60,$94,$01 ; $39DC
-        DB $60,$94,$01,$60,$94,$01,$60,$25,$55,$80,$09,$56,$00,$02,$A8,$00 ; $39EC
-        DB $03,$0A,$01,$54,$00,$06,$A9,$00,$1A,$AA,$40,$69,$56,$90,$69,$06 ; $39FC
-        DB $90,$69,$06,$90,$69,$56,$90,$1A,$AA,$40,$06,$A9,$00,$01,$54,$00 ; $3A0C
-        DB $03,$0A,$02,$A8,$00,$09,$56,$00,$25,$55,$80,$96,$A9,$60,$96,$59 ; $3A1C
-        DB $60,$96,$A9,$60,$96,$A9,$60,$25,$55,$80,$09,$56,$00,$02,$A8,$00 ; $3A2C
-        DB $02,$08,$02,$80,$09,$60,$25,$98,$9A,$56,$95,$A6,$26,$58,$09,$60 ; $3A3C
-        DB $02,$80,$02,$06,$0A,$00,$25,$80,$80,$60,$91,$20,$24,$80,$0A,$00 ; $3A4C
-        DB $01,$04,$28,$92,$86,$28,$01,$02,$90,$60,$01,$04,$14,$5A,$59,$14 ; $3A5C
-        DB $01,$04,$14,$55,$69,$18,$01,$04,$14,$65,$A5,$14,$01,$04,$24,$69 ; $3A6C
-        DB $55,$14,$02,$06,$0A,$00,$2A,$80,$AB,$E0,$9B,$A0,$2A,$80,$0A,$00 ; $3A7C
-        DB $02,$06,$0A,$00,$26,$80,$AA,$A0,$AF,$A0,$2B,$80,$0A,$00,$02,$06 ; $3A8C
-        DB $0A,$00,$2A,$80,$AE,$60,$BE,$A0,$2A,$80,$0A,$00,$02,$06,$0A,$00 ; $3A9C
-        DB $2E,$80,$AF,$A0,$AA,$A0,$29,$80,$0A,$00,$02,$08,$02,$80,$0A,$A0 ; $3AAC
-        DB $29,$A8,$A5,$BA,$A6,$BA,$2A,$F8,$0A,$A0,$02,$80,$02,$08,$02,$80 ; $3ABC
-        DB $0A,$A0,$29,$68,$AA,$5A,$AE,$AA,$2F,$E8,$0A,$A0,$02,$80,$02,$08 ; $3ACC
-        DB $02,$80,$0A,$A0,$2F,$A8,$AE,$9A,$AE,$5A,$2A,$68,$0A,$A0,$02,$80 ; $3ADC
-        DB $02,$08,$02,$80,$0A,$A0,$2B,$F8,$AA,$BA,$A5,$AA,$29,$68,$0A,$A0 ; $3AEC
-        DB $02,$80,$03,$0A,$00,$F0,$00,$03,$FC,$00,$0F,$7F,$00,$3D,$FB,$C0 ; $3AFC
-        DB $F7,$EA,$B0,$F7,$FA,$F0,$3D,$7B,$C0,$0F,$FF,$00,$03,$FC,$00,$00 ; $3B0C
-        DB $F0,$00,$03,$0A,$00,$F0,$00,$03,$FC,$00,$0F,$5F,$00,$3D,$F7,$C0 ; $3B1C
-        DB $FD,$FD,$F0,$FF,$EF,$F0,$3E,$AB,$C0,$0F,$AF,$00,$03,$EC,$00,$00 ; $3B2C
-        DB $F0,$00,$03,$0A,$00,$F0,$00,$03,$FC,$00,$0F,$FF,$00,$3E,$D7,$C0 ; $3B3C
-        DB $FA,$FD,$F0,$EA,$BD,$F0,$3E,$F7,$C0,$0F,$DF,$00,$03,$FC,$00,$00 ; $3B4C
-        DB $F0,$00,$03,$0A,$00,$F0,$00,$03,$BC,$00,$0F,$AF,$00,$3E,$AB,$C0 ; $3B5C
-        DB $FF,$BF,$F0,$F7,$F7,$F0,$3D,$F7,$C0,$0F,$5F,$00,$03,$FC,$00,$00 ; $3B6C
-        DB $F0,$00,$02,$08,$00,$00,$00,$00,$01,$40,$06,$90,$06,$90,$01,$40 ; $3B7C
-        DB $00,$00,$00,$00,$02,$07,$00,$00,$02,$80,$2F,$F8,$2F,$F8,$2A,$A8 ; $3B8C
-        DB $02,$80,$00,$00,$02,$08,$0F,$F0,$3F,$FC,$F5,$5F,$F6,$9F,$F6,$9F ; $3B9C
-        DB $F5,$5F,$3F,$FC,$0F,$F0,$02,$08,$00,$00,$05,$50,$15,$54,$14,$14 ; $3BAC
-        DB $14,$14,$15,$54,$05,$50,$00,$00,$03,$04,$00,$15,$03,$D7,$D7,$20 ; $3BBC
-        DB $D7,$D7,$0C,$00,$15,$01,$03,$04,$00,$15,$02,$D7,$D7,$30,$D7,$D7 ; $3BCC
-        DB $08,$00,$15,$03,$02,$02,$00,$00,$66,$66,$02,$02,$BB,$BA,$BB,$BA ; $3BDC
-        DB $02,$04,$77,$77,$40,$01,$40,$01,$77,$77,$02,$05,$1D,$00,$66,$40 ; $3BEC
-        DB $DD,$C0,$66,$40,$1D,$00,$02,$05,$2E,$00,$99,$80,$EE,$C0,$99,$80 ; $3BFC
-        DB $2E,$00,$02,$05,$04,$00,$1D,$00,$7D,$00,$1D,$00,$04,$00,$02,$05 ; $3C0C
-        DB $80,$80,$22,$00,$08,$00,$22,$00,$80,$80,$01,$02,$D0,$70,$01,$02 ; $3C1C
-        DB $70,$D0,$01,$04,$14,$BE,$BE,$14,$01,$04,$28,$7D,$7D,$28,$02,$06 ; $3C2C
-        DB $0F,$00,$35,$C0,$EF,$B0,$EF,$B0,$35,$C0,$0F,$00,$02,$06,$0F,$00 ; $3C3C
-        DB $3A,$C0,$DF,$70,$DF,$70,$3A,$C0,$0F,$00,$02,$08,$03,$C0,$0D,$70 ; $3C4C
-        DB $3F,$FC,$EE,$7B,$ED,$BB,$3F,$FC,$0D,$70,$03,$C0,$02,$08,$03,$C0 ; $3C5C
-        DB $0E,$B0,$3F,$FC,$DD,$B7,$DE,$77,$3F,$FC,$0E,$B0,$03,$C0,$01,$04 ; $3C6C
-        DB $3C,$EB,$EB,$3C,$02,$06,$2A,$80,$4F,$10,$70,$D0,$70,$D0,$4F,$10 ; $3C7C
-        DB $2A,$80,$02,$08,$15,$54,$8F,$F2,$B2,$8E,$B4,$1E,$B4,$1E,$B2,$8E ; $3C8C
-        DB $8F,$F2,$15,$54 ; $3C9C
+        DB $FF,$FF,$FF,$FF ; $38AC
+
+; Original pattern address table.
+PATTERN_POINTER_TABLE:
+        DW PATTERN_3940
+        DW PATTERN_3950
+        DW PATTERN_3960
+        DW PATTERN_396E
+        DW PATTERN_397E
+        DW PATTERN_398E
+        DW PATTERN_399E
+        DW PATTERN_39AC
+        DW PATTERN_39BC
+        DW PATTERN_39DC
+        DW PATTERN_39FC
+        DW PATTERN_3A1C
+        DW PATTERN_3A3C
+        DW PATTERN_3A4E
+        DW PATTERN_3A5C
+        DW PATTERN_3A62
+        DW PATTERN_3A66
+        DW PATTERN_3A7E
+        DW PATTERN_3AB6
+        DW PATTERN_3AFE
+        DW PATTERN_3A6C
+        DW PATTERN_3A8C
+        DW PATTERN_3AC8
+        DW PATTERN_3B1E
+        DW PATTERN_3A72
+        DW PATTERN_3A9A
+        DW PATTERN_3ADA
+        DW PATTERN_3B3E
+        DW PATTERN_3A78
+        DW PATTERN_3AA8
+        DW PATTERN_3AEC
+        DW PATTERN_3B5E
+        DW PATTERN_3B7E
+        DW PATTERN_3B90
+        DW PATTERN_3BA0
+        DW PATTERN_3BB2
+        DW PATTERN_3BC4
+        DW PATTERN_3BC4
+        DW PATTERN_3BD2
+        DW PATTERN_3BD2
+        DW PATTERN_3BE0
+        DW PATTERN_3BE6
+        DW PATTERN_3BEC
+        DW PATTERN_3BE0
+        DW PATTERN_3BF6
+        DW PATTERN_3BF6
+        DW PATTERN_3C02
+        DW PATTERN_3C02
+        DW PATTERN_3C0E
+        DW PATTERN_3C1A
+        DW PATTERN_3C0E
+        DW PATTERN_3C1A
+        DW PATTERN_3C26
+        DW PATTERN_3C26
+        DW PATTERN_3C2A
+        DW PATTERN_3C2A
+        DW PATTERN_3C2E
+        DW PATTERN_3C2E
+        DW PATTERN_3C34
+        DW PATTERN_3C34
+        DW PATTERN_3C3A
+        DW PATTERN_3C3A
+        DW PATTERN_3C48
+        DW PATTERN_3C48
+        DW PATTERN_3C56
+        DW PATTERN_3C56
+        DW PATTERN_3C68
+        DW PATTERN_3C68
+        DW PATTERN_3C7A
+        DW PATTERN_3C80
+        DW PATTERN_3C8E
+        DW PATTERN_3C7A
+
+; Pattern: 2 bytes per row, 7 rows.
+PATTERN_3940:
+        DB $02,$07
+        DB $03,$00
+        DB $03,$00
+        DB $0F,$C0
+        DB $0E,$C0
+        DB $3E,$F0
+        DB $38,$B0
+        DB $30,$30
+
+; Pattern: 2 bytes per row, 7 rows.
+PATTERN_3950:
+        DB $02,$07
+        DB $00,$3C
+        DB $03,$FC
+        DB $3F,$B0
+        DB $FA,$F0
+        DB $EA,$C0
+        DB $0B,$C0
+        DB $0F,$00
+
+; Pattern: 2 bytes per row, 6 rows.
+PATTERN_3960:
+        DB $02,$06
+        DB $00,$00
+        DB $FC,$00
+        DB $2F,$C0
+        DB $0A,$FC
+        DB $2F,$C0
+        DB $FC,$00
+
+; Pattern: 2 bytes per row, 7 rows.
+PATTERN_396E:
+        DB $02,$07
+        DB $0F,$00
+        DB $0B,$C0
+        DB $EA,$C0
+        DB $FA,$F0
+        DB $3F,$B0
+        DB $03,$FC
+        DB $00,$3C
+
+; Pattern: 2 bytes per row, 7 rows.
+PATTERN_397E:
+        DB $02,$07
+        DB $30,$30
+        DB $38,$B0
+        DB $3E,$F0
+        DB $0E,$C0
+        DB $0F,$C0
+        DB $03,$00
+        DB $03,$00
+
+; Pattern: 2 bytes per row, 7 rows.
+PATTERN_398E:
+        DB $02,$07
+        DB $00,$F0
+        DB $03,$E0
+        DB $03,$AB
+        DB $0F,$AF
+        DB $0E,$FC
+        DB $3F,$C0
+        DB $3C,$00
+
+; Pattern: 2 bytes per row, 6 rows.
+PATTERN_399E:
+        DB $02,$06
+        DB $00,$00
+        DB $00,$FC
+        DB $0F,$E0
+        DB $FE,$80
+        DB $0F,$E0
+        DB $00,$FC
+
+; Pattern: 2 bytes per row, 7 rows.
+PATTERN_39AC:
+        DB $02,$07
+        DB $F0,$00
+        DB $FF,$00
+        DB $3B,$F0
+        DB $3E,$BC
+        DB $0E,$AC
+        DB $0F,$80
+        DB $03,$C0
+
+; Pattern: 3 bytes per row, 10 rows.
+PATTERN_39BC:
+        DB $03,$0A
+        DB $01,$54,$00
+        DB $06,$A9,$00
+        DB $10,$00,$40
+        DB $60,$00,$90
+        DB $60,$00,$90
+        DB $60,$00,$90
+        DB $60,$00,$90
+        DB $10,$00,$40
+        DB $06,$A9,$00
+        DB $01,$54,$00
+
+; Pattern: 3 bytes per row, 10 rows.
+PATTERN_39DC:
+        DB $03,$0A
+        DB $02,$A8,$00
+        DB $09,$56,$00
+        DB $25,$55,$80
+        DB $94,$01,$60
+        DB $94,$01,$60
+        DB $94,$01,$60
+        DB $94,$01,$60
+        DB $25,$55,$80
+        DB $09,$56,$00
+        DB $02,$A8,$00
+
+; Pattern: 3 bytes per row, 10 rows.
+PATTERN_39FC:
+        DB $03,$0A
+        DB $01,$54,$00
+        DB $06,$A9,$00
+        DB $1A,$AA,$40
+        DB $69,$56,$90
+        DB $69,$06,$90
+        DB $69,$06,$90
+        DB $69,$56,$90
+        DB $1A,$AA,$40
+        DB $06,$A9,$00
+        DB $01,$54,$00
+
+; Pattern: 3 bytes per row, 10 rows.
+PATTERN_3A1C:
+        DB $03,$0A
+        DB $02,$A8,$00
+        DB $09,$56,$00
+        DB $25,$55,$80
+        DB $96,$A9,$60
+        DB $96,$59,$60
+        DB $96,$A9,$60
+        DB $96,$A9,$60
+        DB $25,$55,$80
+        DB $09,$56,$00
+        DB $02,$A8,$00
+
+; Pattern: 2 bytes per row, 8 rows.
+PATTERN_3A3C:
+        DB $02,$08
+        DB $02,$80
+        DB $09,$60
+        DB $25,$98
+        DB $9A,$56
+        DB $95,$A6
+        DB $26,$58
+        DB $09,$60
+        DB $02,$80
+
+; Pattern: 2 bytes per row, 6 rows.
+PATTERN_3A4E:
+        DB $02,$06
+        DB $0A,$00
+        DB $25,$80
+        DB $80,$60
+        DB $91,$20
+        DB $24,$80
+        DB $0A,$00
+
+; Pattern: 1 bytes per row, 4 rows.
+PATTERN_3A5C:
+        DB $01,$04
+        DB $28
+        DB $92
+        DB $86
+        DB $28
+
+; Pattern: 1 bytes per row, 2 rows.
+PATTERN_3A62:
+        DB $01,$02
+        DB $90
+        DB $60
+
+; Pattern: 1 bytes per row, 4 rows.
+PATTERN_3A66:
+        DB $01,$04
+        DB $14
+        DB $5A
+        DB $59
+        DB $14
+
+; Pattern: 1 bytes per row, 4 rows.
+PATTERN_3A6C:
+        DB $01,$04
+        DB $14
+        DB $55
+        DB $69
+        DB $18
+
+; Pattern: 1 bytes per row, 4 rows.
+PATTERN_3A72:
+        DB $01,$04
+        DB $14
+        DB $65
+        DB $A5
+        DB $14
+
+; Pattern: 1 bytes per row, 4 rows.
+PATTERN_3A78:
+        DB $01,$04
+        DB $24
+        DB $69
+        DB $55
+        DB $14
+
+; Pattern: 2 bytes per row, 6 rows.
+PATTERN_3A7E:
+        DB $02,$06
+        DB $0A,$00
+        DB $2A,$80
+        DB $AB,$E0
+        DB $9B,$A0
+        DB $2A,$80
+        DB $0A,$00
+
+; Pattern: 2 bytes per row, 6 rows.
+PATTERN_3A8C:
+        DB $02,$06
+        DB $0A,$00
+        DB $26,$80
+        DB $AA,$A0
+        DB $AF,$A0
+        DB $2B,$80
+        DB $0A,$00
+
+; Pattern: 2 bytes per row, 6 rows.
+PATTERN_3A9A:
+        DB $02,$06
+        DB $0A,$00
+        DB $2A,$80
+        DB $AE,$60
+        DB $BE,$A0
+        DB $2A,$80
+        DB $0A,$00
+
+; Pattern: 2 bytes per row, 6 rows.
+PATTERN_3AA8:
+        DB $02,$06
+        DB $0A,$00
+        DB $2E,$80
+        DB $AF,$A0
+        DB $AA,$A0
+        DB $29,$80
+        DB $0A,$00
+
+; Pattern: 2 bytes per row, 8 rows.
+PATTERN_3AB6:
+        DB $02,$08
+        DB $02,$80
+        DB $0A,$A0
+        DB $29,$A8
+        DB $A5,$BA
+        DB $A6,$BA
+        DB $2A,$F8
+        DB $0A,$A0
+        DB $02,$80
+
+; Pattern: 2 bytes per row, 8 rows.
+PATTERN_3AC8:
+        DB $02,$08
+        DB $02,$80
+        DB $0A,$A0
+        DB $29,$68
+        DB $AA,$5A
+        DB $AE,$AA
+        DB $2F,$E8
+        DB $0A,$A0
+        DB $02,$80
+
+; Pattern: 2 bytes per row, 8 rows.
+PATTERN_3ADA:
+        DB $02,$08
+        DB $02,$80
+        DB $0A,$A0
+        DB $2F,$A8
+        DB $AE,$9A
+        DB $AE,$5A
+        DB $2A,$68
+        DB $0A,$A0
+        DB $02,$80
+
+; Pattern: 2 bytes per row, 8 rows.
+PATTERN_3AEC:
+        DB $02,$08
+        DB $02,$80
+        DB $0A,$A0
+        DB $2B,$F8
+        DB $AA,$BA
+        DB $A5,$AA
+        DB $29,$68
+        DB $0A,$A0
+        DB $02,$80
+
+; Pattern: 3 bytes per row, 10 rows.
+PATTERN_3AFE:
+        DB $03,$0A
+        DB $00,$F0,$00
+        DB $03,$FC,$00
+        DB $0F,$7F,$00
+        DB $3D,$FB,$C0
+        DB $F7,$EA,$B0
+        DB $F7,$FA,$F0
+        DB $3D,$7B,$C0
+        DB $0F,$FF,$00
+        DB $03,$FC,$00
+        DB $00,$F0,$00
+
+; Pattern: 3 bytes per row, 10 rows.
+PATTERN_3B1E:
+        DB $03,$0A
+        DB $00,$F0,$00
+        DB $03,$FC,$00
+        DB $0F,$5F,$00
+        DB $3D,$F7,$C0
+        DB $FD,$FD,$F0
+        DB $FF,$EF,$F0
+        DB $3E,$AB,$C0
+        DB $0F,$AF,$00
+        DB $03,$EC,$00
+        DB $00,$F0,$00
+
+; Pattern: 3 bytes per row, 10 rows.
+PATTERN_3B3E:
+        DB $03,$0A
+        DB $00,$F0,$00
+        DB $03,$FC,$00
+        DB $0F,$FF,$00
+        DB $3E,$D7,$C0
+        DB $FA,$FD,$F0
+        DB $EA,$BD,$F0
+        DB $3E,$F7,$C0
+        DB $0F,$DF,$00
+        DB $03,$FC,$00
+        DB $00,$F0,$00
+
+; Pattern: 3 bytes per row, 10 rows.
+PATTERN_3B5E:
+        DB $03,$0A
+        DB $00,$F0,$00
+        DB $03,$BC,$00
+        DB $0F,$AF,$00
+        DB $3E,$AB,$C0
+        DB $FF,$BF,$F0
+        DB $F7,$F7,$F0
+        DB $3D,$F7,$C0
+        DB $0F,$5F,$00
+        DB $03,$FC,$00
+        DB $00,$F0,$00
+
+; Pattern: 2 bytes per row, 8 rows.
+PATTERN_3B7E:
+        DB $02,$08
+        DB $00,$00
+        DB $00,$00
+        DB $01,$40
+        DB $06,$90
+        DB $06,$90
+        DB $01,$40
+        DB $00,$00
+        DB $00,$00
+
+; Pattern: 2 bytes per row, 7 rows.
+PATTERN_3B90:
+        DB $02,$07
+        DB $00,$00
+        DB $02,$80
+        DB $2F,$F8
+        DB $2F,$F8
+        DB $2A,$A8
+        DB $02,$80
+        DB $00,$00
+
+; Pattern: 2 bytes per row, 8 rows.
+PATTERN_3BA0:
+        DB $02,$08
+        DB $0F,$F0
+        DB $3F,$FC
+        DB $F5,$5F
+        DB $F6,$9F
+        DB $F6,$9F
+        DB $F5,$5F
+        DB $3F,$FC
+        DB $0F,$F0
+
+; Pattern: 2 bytes per row, 8 rows.
+PATTERN_3BB2:
+        DB $02,$08
+        DB $00,$00
+        DB $05,$50
+        DB $15,$54
+        DB $14,$14
+        DB $14,$14
+        DB $15,$54
+        DB $05,$50
+        DB $00,$00
+
+; Pattern: 3 bytes per row, 4 rows.
+PATTERN_3BC4:
+        DB $03,$04
+        DB $00,$15,$03
+        DB $D7,$D7,$20
+        DB $D7,$D7,$0C
+        DB $00,$15,$01
+
+; Pattern: 3 bytes per row, 4 rows.
+PATTERN_3BD2:
+        DB $03,$04
+        DB $00,$15,$02
+        DB $D7,$D7,$30
+        DB $D7,$D7,$08
+        DB $00,$15,$03
+
+; Pattern: 2 bytes per row, 2 rows.
+PATTERN_3BE0:
+        DB $02,$02
+        DB $00,$00
+        DB $66,$66
+
+; Pattern: 2 bytes per row, 2 rows.
+PATTERN_3BE6:
+        DB $02,$02
+        DB $BB,$BA
+        DB $BB,$BA
+
+; Pattern: 2 bytes per row, 4 rows.
+PATTERN_3BEC:
+        DB $02,$04
+        DB $77,$77
+        DB $40,$01
+        DB $40,$01
+        DB $77,$77
+
+; Pattern: 2 bytes per row, 5 rows.
+PATTERN_3BF6:
+        DB $02,$05
+        DB $1D,$00
+        DB $66,$40
+        DB $DD,$C0
+        DB $66,$40
+        DB $1D,$00
+
+; Pattern: 2 bytes per row, 5 rows.
+PATTERN_3C02:
+        DB $02,$05
+        DB $2E,$00
+        DB $99,$80
+        DB $EE,$C0
+        DB $99,$80
+        DB $2E,$00
+
+; Pattern: 2 bytes per row, 5 rows.
+PATTERN_3C0E:
+        DB $02,$05
+        DB $04,$00
+        DB $1D,$00
+        DB $7D,$00
+        DB $1D,$00
+        DB $04,$00
+
+; Pattern: 2 bytes per row, 5 rows.
+PATTERN_3C1A:
+        DB $02,$05
+        DB $80,$80
+        DB $22,$00
+        DB $08,$00
+        DB $22,$00
+        DB $80,$80
+
+; Pattern: 1 bytes per row, 2 rows.
+PATTERN_3C26:
+        DB $01,$02
+        DB $D0
+        DB $70
+
+; Pattern: 1 bytes per row, 2 rows.
+PATTERN_3C2A:
+        DB $01,$02
+        DB $70
+        DB $D0
+
+; Pattern: 1 bytes per row, 4 rows.
+PATTERN_3C2E:
+        DB $01,$04
+        DB $14
+        DB $BE
+        DB $BE
+        DB $14
+
+; Pattern: 1 bytes per row, 4 rows.
+PATTERN_3C34:
+        DB $01,$04
+        DB $28
+        DB $7D
+        DB $7D
+        DB $28
+
+; Pattern: 2 bytes per row, 6 rows.
+PATTERN_3C3A:
+        DB $02,$06
+        DB $0F,$00
+        DB $35,$C0
+        DB $EF,$B0
+        DB $EF,$B0
+        DB $35,$C0
+        DB $0F,$00
+
+; Pattern: 2 bytes per row, 6 rows.
+PATTERN_3C48:
+        DB $02,$06
+        DB $0F,$00
+        DB $3A,$C0
+        DB $DF,$70
+        DB $DF,$70
+        DB $3A,$C0
+        DB $0F,$00
+
+; Pattern: 2 bytes per row, 8 rows.
+PATTERN_3C56:
+        DB $02,$08
+        DB $03,$C0
+        DB $0D,$70
+        DB $3F,$FC
+        DB $EE,$7B
+        DB $ED,$BB
+        DB $3F,$FC
+        DB $0D,$70
+        DB $03,$C0
+
+; Pattern: 2 bytes per row, 8 rows.
+PATTERN_3C68:
+        DB $02,$08
+        DB $03,$C0
+        DB $0E,$B0
+        DB $3F,$FC
+        DB $DD,$B7
+        DB $DE,$77
+        DB $3F,$FC
+        DB $0E,$B0
+        DB $03,$C0
+
+; Pattern: 1 bytes per row, 4 rows.
+PATTERN_3C7A:
+        DB $01,$04
+        DB $3C
+        DB $EB
+        DB $EB
+        DB $3C
+
+; Pattern: 2 bytes per row, 6 rows.
+PATTERN_3C80:
+        DB $02,$06
+        DB $2A,$80
+        DB $4F,$10
+        DB $70,$D0
+        DB $70,$D0
+        DB $4F,$10
+        DB $2A,$80
+
+; Pattern: 2 bytes per row, 8 rows.
+PATTERN_3C8E:
+        DB $02,$08
+        DB $15,$54
+        DB $8F,$F2
+        DB $B2,$8E
+        DB $B4,$1E
+        DB $B4,$1E
+        DB $B2,$8E
+        DB $8F,$F2
+        DB $15,$54
 
 ; ROM fill bytes ($3CA0–$3FFF).
 ROM_FILL_3CA0:

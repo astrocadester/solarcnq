@@ -200,3 +200,16 @@ User verified v20261204-0007 (51a5a9a): all four native builds matched all 32768
 | solarcnq | 1394 | 5053 |
 
 Production object routines were decoded once. Early matches allow relocated absolute CALL/JP operands only when the destination remains within cartridge ROM and internal branches relocate consistently; ambiguous matches are left unclassified. Pattern records require dimensions consistent with adjacent pointer boundaries. Native verification of this revision is pending.
+
+## Graphics and movement pass — v20261204-0009
+
+User reported all four native builds passed at v20261204-0008 (f51e96a). Current revision requires a new native check.
+
+| ROM | Native bytes recovered | New dimension-checked patterns | New pointer entries | Total classified bytes | Remaining raw bytes |
+|---|---:|---:|---:|---:|---:|
+| solarcnqp | 34 | 44 | 60 | 866 | 6007 |
+| solarcnqp28 | 34 | 56 | 72 | 1042 | 5110 |
+| solarcnqp39 | 296 | 0 | 0 | 313 | 4740 |
+| solarcnq | 296 | 0 | 0 | 313 | 4740 |
+
+Prototype pattern tables are bounded by their first target. Pattern width and height are checked against the next distinct pointer; entries that do not fit remain numeric references. Late ROM movement and rendering routines use local labels and preserve original operands. Matching early routines require unique instruction matches with consistent internal branch relocation. No new source dependencies.

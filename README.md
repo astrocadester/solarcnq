@@ -119,3 +119,5 @@ Comparative RE: [cross-ROM equivalence](docs/CROSS-ROM.md). Each cartridge remai
 Build compatibility update (v20261204-0007): the previous Linux build stopped at unsupported two-operand DS fill directives. All three fill regions use explicit DB bytes; native regression verification is pending.
 
 Verification update: v20261204-0007 passed all four Linux native builds and full original-ROM comparisons. v20261204-0008 expands object and pattern recovery; native verification is pending.
+
+Verification update: v20261204-0008 passed all four Linux native builds. v20261204-0009 adds prototype graphics tables and movement/rendering routines; native verification pending.

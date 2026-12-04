@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3EA5
 ; Original   : scnquer.bin — SHA-1 3185285687a1b4f643329bea94cba398e1b3ed4b
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0008
+; Revision   : v20261204-0009
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -1182,8 +1182,18 @@ NATIVE_35E0:
         DB $30,$30,$DD,$BE,$08,$28,$01,$0C,$DD,$75,$07,$DD,$74,$08,$0D,$F8 ; $364D
         DB $3A,$11,$4F,$D6,$51,$2F,$1F,$1F,$1F,$E6,$0F,$DD,$77,$09,$DD,$5E ; $365D
         DB $04,$DD,$56,$08,$DD,$7E,$00,$E6,$03,$01,$0A,$00,$21,$86,$36,$C3 ; $366D
-        DB $81,$27,$DD,$36,$00,$00,$DD,$CB,$0A,$FE,$C9,$8E,$36,$91,$36,$94 ; $367D
-        DB $36,$01,$01,$40,$01,$01,$80,$01,$01,$C0 ; $368D
+        DB $81,$27,$DD,$36,$00,$00,$DD,$CB,$0A ; $367D
+
+; Three descriptor pointers.
+MOVING_RECORD_DESCRIPTOR_TABLE:
+        DW $C9FE
+        DW $368E
+        DW $3691
+        DB $94,$36,$01
+
+; Descriptor bytes following the three pointer entries.
+MOVING_RECORD_DESCRIPTOR_BYTES:
+        DB $01,$40,$01,$01,$80,$01,$01,$C0
 
 ; ===========================================================================
 ; Decrement a nonzero record counter.
@@ -1280,27 +1290,228 @@ NATIVE_36E9:
         EXX
         DJNZ NATIVE_36E5
         RET
-        DB $DD,$21,$F0,$4E,$CD,$00,$37,$DD,$21,$07,$4F,$DD,$7E,$00,$47,$E6 ; $36F5
-        DB $C0,$FE,$80,$C0,$DD,$7E,$11,$E6,$8F,$C0,$78,$1F,$E6,$06,$C6,$02 ; $3705
-        DB $4F,$FD,$21,$38,$4E,$DD,$7E,$02,$FD,$96,$02,$1E,$00,$30,$07,$81 ; $3715
-        DB $38,$04,$CB,$C3,$ED,$44,$57,$FE,$22,$30,$02,$CB,$D3,$DD,$7E,$04 ; $3725
-        DB $FD,$96,$04,$30,$07,$81,$38,$04,$CB,$CB,$ED,$44,$FE,$22,$30,$02 ; $3735
-        DB $CB,$DB,$06,$80,$08,$7B,$E6,$0C,$FE,$0C,$20,$02,$CB,$E8,$08,$CB ; $3745
-        DB $39,$BA,$38,$34,$CB,$E0,$DD,$7E,$04,$CB,$4B,$28,$0F,$81,$81,$C6 ; $3755
-        DB $0A,$FE,$53,$38,$02,$CB,$A8,$FE,$4B,$D0,$18,$12,$D6,$12,$D8,$CB ; $3765
-        DB $68,$28,$03,$D6,$08,$D8,$FE,$08,$30,$04,$CB,$A8,$C6,$08,$57,$DD ; $3775
-        DB $7E,$02,$81,$CB,$5B,$5F,$18,$1E,$DD,$7E,$02,$CB,$43,$28,$06,$81 ; $3785
-        DB $81,$C6,$0A,$18,$08,$D6,$12,$CB,$68,$28,$02,$D6,$08,$FE,$88,$D0 ; $3795
-        DB $5F,$DD,$7E,$04,$81,$57,$DD,$73,$15,$DD,$72,$16,$DD,$E5,$E1,$C5 ; $37A5
-        DB $01,$11,$00,$09,$C1,$E5,$CD,$AA,$27,$E1,$70,$C9,$7E,$E6,$07,$CA ; $37B5
-        DB $C8,$37,$34,$CB,$5E,$CB,$9E,$20,$15,$CB,$7E,$C8,$7E,$EE,$81,$77 ; $37C5
-        DB $DB,$08,$E5,$CD,$E3,$37,$E1,$DB,$08,$A7,$C8,$CB,$F6,$C9,$CB,$66 ; $37D5
-        DB $28,$15,$11,$25,$38,$CB,$6E,$3E,$08,$28,$02,$3E,$10,$D9,$47,$D9 ; $37E5
-        DB $0E,$27,$3E,$01,$C3,$0F,$38,$11,$1D,$38,$CB,$6E,$0E,$26,$3E,$02 ; $37F5
-        DB $28,$04,$0E,$24,$3E,$04,$D9,$06,$02,$D9,$08,$23,$7E,$D3,$0C,$23 ; $3805
-        DB $7E,$23,$66,$6F,$D9,$C3,$E5,$36,$A0,$A2,$0A,$08,$0A,$08,$A0,$A2 ; $3815
-        DB $20,$20,$80,$80,$20,$20,$80,$20,$20,$20,$80,$80,$20,$20,$80,$20 ; $3825
-        DB $51,$53 ; $3835
+
+; ===========================================================================
+; Evaluate relative object coordinates and update its display state.
+; ===========================================================================
+
+UPDATE_RELATIVE_OBJECT:
+        LD IX,$4EF0
+        CALL NATIVE_3700
+        LD IX,$4F07
+
+NATIVE_3700:
+        LD A,(IX+$00)
+        LD B,A
+        AND $C0
+        CP $80
+        RET NZ
+        LD A,(IX+$11)
+        AND $8F
+        RET NZ
+        LD A,B
+        RRA
+        AND $06
+        ADD A,$02
+        LD C,A
+        LD IY,$4E38
+        LD A,(IX+$02)
+        SUB (IY+$02)
+        LD E,$00
+        JR NC,NATIVE_372B
+        ADD A,C
+        JR C,NATIVE_372B
+        SET 0,E
+        NEG
+
+NATIVE_372B:
+        LD D,A
+        CP $22
+        JR NC,NATIVE_3732
+        SET 2,E
+
+NATIVE_3732:
+        LD A,(IX+$04)
+        SUB (IY+$04)
+        JR NC,NATIVE_3741
+        ADD A,C
+        JR C,NATIVE_3741
+        SET 1,E
+        NEG
+
+NATIVE_3741:
+        CP $22
+        JR NC,NATIVE_3747
+        SET 3,E
+
+NATIVE_3747:
+        LD B,$80
+        EX AF,AF'
+        LD A,E
+        AND $0C
+        CP $0C
+        JR NZ,NATIVE_3753
+        SET 5,B
+
+NATIVE_3753:
+        EX AF,AF'
+        SRL C
+        CP D
+        JR C,NATIVE_378D
+        SET 4,B
+        LD A,(IX+$04)
+        BIT 1,E
+        JR Z,NATIVE_3771
+        ADD A,C
+        ADD A,C
+        ADD A,$0A
+        CP $53
+        JR C,NATIVE_376C
+        RES 5,B
+
+NATIVE_376C:
+        CP $4B
+        RET NC
+        JR NATIVE_3783
+
+NATIVE_3771:
+        SUB $12
+        RET C
+        BIT 5,B
+        JR Z,NATIVE_377B
+        SUB $08
+        RET C
+
+NATIVE_377B:
+        CP $08
+        JR NC,NATIVE_3783
+        RES 5,B
+        ADD A,$08
+
+NATIVE_3783:
+        LD D,A
+        LD A,(IX+$02)
+        ADD A,C
+        BIT 3,E
+        LD E,A
+        JR NATIVE_37AB
+
+NATIVE_378D:
+        LD A,(IX+$02)
+        BIT 0,E
+        JR Z,NATIVE_379A
+        ADD A,C
+        ADD A,C
+        ADD A,$0A
+        JR NATIVE_37A2
+
+NATIVE_379A:
+        SUB $12
+        BIT 5,B
+        JR Z,NATIVE_37A2
+        SUB $08
+
+NATIVE_37A2:
+        CP $88
+        RET NC
+        LD E,A
+        LD A,(IX+$04)
+        ADD A,C
+        LD D,A
+
+NATIVE_37AB:
+        LD (IX+$15),E
+        LD (IX+$16),D
+        PUSH IX
+        POP HL
+        PUSH BC
+        LD BC,$0011
+        ADD HL,BC
+        POP BC
+        PUSH HL
+        CALL $27AA
+        POP HL
+        LD (HL),B
+        RET
+
+; ===========================================================================
+; Advance pattern state and test the intercept register.
+; ===========================================================================
+
+UPDATE_PATTERN_FLAGS:
+        LD A,(HL)
+        AND $07
+        JP Z,NATIVE_37C8
+        INC (HL)
+
+NATIVE_37C8:
+        BIT 3,(HL)
+        RES 3,(HL)
+        JR NZ,SELECT_PATTERN_RENDER_MODE
+        BIT 7,(HL)
+        RET Z
+        LD A,(HL)
+        XOR $81
+        LD (HL),A
+        IN A,($08)
+        PUSH HL
+        CALL SELECT_PATTERN_RENDER_MODE
+        POP HL
+        IN A,($08)
+        AND A
+        RET Z
+        SET 6,(HL)
+        RET
+
+; ===========================================================================
+; Select the pattern descriptor and transfer to the row-copy path.
+; ===========================================================================
+
+SELECT_PATTERN_RENDER_MODE:
+        BIT 4,(HL)
+        JR Z,NATIVE_37FC
+        LD DE,$3825
+        BIT 5,(HL)
+        LD A,$08
+        JR Z,NATIVE_37F2
+        LD A,$10
+
+NATIVE_37F2:
+        EXX
+        LD B,A
+        EXX
+        LD C,$27
+        LD A,$01
+        JP NATIVE_380F
+
+NATIVE_37FC:
+        LD DE,$381D
+        BIT 5,(HL)
+        LD C,$26
+        LD A,$02
+        JR Z,NATIVE_380B
+        LD C,$24
+        LD A,$04
+
+NATIVE_380B:
+        EXX
+        LD B,$02
+        EXX
+
+NATIVE_380F:
+        EX AF,AF'
+        INC HL
+        LD A,(HL)
+        OUT ($0C),A
+        INC HL
+        LD A,(HL)
+        INC HL
+        LD H,(HL)
+        LD L,A
+        EXX
+        JP $36E5
+        DB $A0,$A2,$0A,$08,$0A,$08,$A0,$A2,$20,$20,$80,$80,$20,$20,$80,$20 ; $381D
+        DB $20,$20,$80,$80,$20,$20,$80,$20,$51,$53 ; $382D
 
 SOUND_REGISTERS_3837:
         DB $40,$88,$28,$88,$60,$50,$40,$20 ; sound register image
