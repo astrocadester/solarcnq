@@ -146,3 +146,38 @@ Unique relocation-compatible instruction matches are candidates for equivalent s
 | $3372 | solarcnq | $3372 | 83 | UPDATE_PATTERN_OBJECT |
 | $33C5 | solarcnq | $33C5 | 128 | UPDATE_OBJECT_GROUPS |
 | $355D | solarcnq | $355D | 109 | INITIALIZE_MOVING_RECORDS |
+
+## v20261204-0014 — native gameplay paths
+
+| Production | ROM | Local | Bytes | Routine |
+|---|---|---|---:|---|
+| $2314 | solarcnqp39 | $2314 | 44 | GAME_EVENT_LOOP |
+| $2348 | solarcnqp39 | $2348 | 215 | UPDATE_PRIMARY_OBJECT |
+| $241F | solarcnqp39 | $241F | 11 | READ_OBJECT_DIRECTION |
+| $243C | solarcnqp39 | $243C | 11 | READ_OBJECT_PATTERN_POINTER |
+| $2463 | solarcnqp39 | $2463 | 277 | UPDATE_TRACKED_OBJECT_PAIR |
+| $2630 | solarcnqp39 | $2630 | 29 | ADVANCE_PLAYER |
+| $2657 | solarcnqp39 | $2657 | 44 | UPDATE_GAME_STATE_FLAGS |
+| $2B38 | solarcnqp39 | $2B38 | 47 | ALLOCATE_SECONDARY_OBJECT |
+| $2B67 | solarcnqp39 | $2B67 | 215 | UPDATE_SECONDARY_OBJECT_PAIR |
+| $2C6C | solarcnqp39 | $2C6C | 25 | SCALE_OBJECT_DELTA |
+| $2CA8 | solarcnqp39 | $2CA8 | 131 | CHECK_OBJECT_INTERACTION |
+| $2DBC | solarcnqp39 | $2DBC | 13 | READ_SELECTION_NIBBLE |
+| $2DC9 | solarcnqp39 | $2DC9 | 67 | RESET_PLAYER_OBJECT |
+| $2E39 | solarcnqp39 | $2E39 | 199 | UPDATE_PLAYER_OBJECT_STATE |
+| $2F00 | solarcnqp39 | $2F00 | 273 | CALCULATE_PLAYER_MOVEMENT |
+| $2314 | solarcnq | $2314 | 44 | GAME_EVENT_LOOP |
+| $2348 | solarcnq | $2348 | 215 | UPDATE_PRIMARY_OBJECT |
+| $241F | solarcnq | $241F | 11 | READ_OBJECT_DIRECTION |
+| $243C | solarcnq | $243C | 11 | READ_OBJECT_PATTERN_POINTER |
+| $2463 | solarcnq | $2463 | 277 | UPDATE_TRACKED_OBJECT_PAIR |
+| $2630 | solarcnq | $2630 | 29 | ADVANCE_PLAYER |
+| $2657 | solarcnq | $2657 | 44 | UPDATE_GAME_STATE_FLAGS |
+| $2B38 | solarcnq | $2B38 | 47 | ALLOCATE_SECONDARY_OBJECT |
+| $2B67 | solarcnq | $2B67 | 215 | UPDATE_SECONDARY_OBJECT_PAIR |
+| $2C6C | solarcnq | $2C6C | 25 | SCALE_OBJECT_DELTA |
+| $2CA8 | solarcnq | $2CA8 | 131 | CHECK_OBJECT_INTERACTION |
+| $2DBC | solarcnq | $2DBC | 13 | READ_SELECTION_NIBBLE |
+| $2DC9 | solarcnq | $2DC9 | 67 | RESET_PLAYER_OBJECT |
+| $2E39 | solarcnq | $2E39 | 199 | UPDATE_PLAYER_OBJECT_STATE |
+| $2F00 | solarcnq | $2F00 | 273 | CALCULATE_PLAYER_MOVEMENT |

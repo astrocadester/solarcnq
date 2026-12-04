@@ -265,3 +265,16 @@ One production-based memory map represents the common console address space; pro
 | solarcnq | 68 | 9 | 2765 |
 
 Native verification of 0012 and 0013 remains pending.
+
+## Native gameplay and BIOS operand pass — v20261204-0014
+
+User confirmed all four builds passed at v20261204-0013 (4abf093). This pass decodes additional native gameplay paths, follows direct entry points, and separates selected UPI inline operands from native instructions. Regions with unresolved boundaries remain explicit bytes.
+
+| Set | Native instructions | Newly classified bytes | Remaining raw bytes |
+|---|---:|---:|---:|
+| solarcnqp | 912 | 2056 | 3476 |
+| solarcnqp28 | 304 | 686 | 3674 |
+| solarcnqp39 | 780 | 1784 | 981 |
+| solarcnq | 780 | 1784 | 981 |
+
+Native verification pending. Semantic interpretation of address-based entries and mixed UPI streams remains incomplete.
