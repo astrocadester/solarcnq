@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3EA5
 ; Original   : solarcnqp39.bin — SHA-1 eba87f0296ff0759eb25a094ea98fd05d9eb91b6
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0014
+; Revision   : v20261204-0015
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -394,8 +394,15 @@ NATIVE_22E5:
 
 TEXT_SPEED:
         DB      "SPEED",0
-        DB      $50,$13,$4C,$13,$41,$13,$59,$13,$45,$13,$52,$00,$53,$13,$59,$13 ; $22F4
-        DB      $53,$13,$54,$13,$45,$13,$4D,$00 ; $2304
+
+;*******************************************************************************
+; Display text with embedded character spacing controls.
+;*******************************************************************************
+
+TEXT_PLAYER_SYSTEM_SPACED:
+        DB      $50,$13,$4C,$13,$41,$13,$59,$13
+        DB      $45,$13,$52,$00,$53,$13,$59,$13
+        DB      $53,$13,$54,$13,$45,$13,$4D,$00
 
 NATIVE_230C:
         RST     $18
@@ -432,7 +439,13 @@ NATIVE_231D:
         CALL    UPDATE_TRACKED_OBJECT_PAIR
         CALL    $2869
         JR      NATIVE_231D
-        DB      $00,$00,$00,$00,$00,$00,$00,$00 ; $2340
+
+;*******************************************************************************
+; Eight zero bytes between foreground loop and object routine.
+;*******************************************************************************
+
+EVENT_LOOP_PADDING:
+        DB      $00,$00,$00,$00,$00,$00,$00,$00
 
 ;*******************************************************************************
 ; Update indexed object position, bounds and state.
@@ -585,8 +598,25 @@ READ_OBJECT_PATTERN_POINTER:
         DB      INDEXW+1
         DW      $2447
         JR      $2433
-        DB      $0E,$08,$10,$08,$12,$08,$14,$08,$40,$20,$10,$08,$9C,$9A,$98,$96 ; $2447
-        DB      $08,$05,$0A,$07,$0C,$09,$0E,$0B,$10,$08,$06,$04 ; $2457
+
+;*******************************************************************************
+; Four indexed direction words.
+;*******************************************************************************
+
+OBJECT_DIRECTION_POINTERS:
+        DW      $080E
+        DW      $0810
+        DW      $0812
+        DW      $0814
+
+;*******************************************************************************
+; Direction masks and indexed coordinate values.
+;*******************************************************************************
+
+OBJECT_DIRECTION_VALUES:
+        DB      $40,$20,$10,$08,$9C,$9A,$98,$96
+        DB      $08,$05,$0A,$07,$0C,$09,$0E,$0B
+        DB      $10,$08,$06,$04
 
 ;*******************************************************************************
 ; Update two tracked object records.
@@ -768,16 +798,131 @@ NATIVE_2580:
 NATIVE_258C:
         LD      DE,$080F
         JR      $2583
-        DB      $5A,$7D,$F4,$00,$5A,$7D,$F4,$00,$54,$32,$32,$55,$E8,$25,$56,$36 ; $2591
-        DB      $32,$57,$EC,$25,$58,$3A,$32,$59,$F0,$25,$5A,$3E,$32,$5B,$F4,$25 ; $25A1
-        DB      $4E,$60,$31,$51,$D3,$25,$48,$B1,$2C,$47,$A8,$2C,$06,$08,$26,$45 ; $25B1
-        DB      $8F,$26,$44,$57,$26,$43,$10,$2A,$0F,$45,$22,$50,$57,$26,$42,$71 ; $25C1
-        DB      $26,$C0,$FF,$11,$FE,$CD,$F5,$36,$3A,$D7,$4F,$A7,$C8,$F3,$FF,$37 ; $25D1
-        DB      $10,$00,$0C,$82,$D7,$4F,$C9,$1E,$01,$18,$0A,$1E,$02,$18,$06,$1E ; $25E1
-        DB      $03,$18,$02,$1E,$04,$DF,$BB,$C0,$21,$38,$4E,$7E,$E6,$A0,$FE,$80 ; $25F1
-        DB      $C0,$7E,$E6,$F0,$B0,$77,$C9,$CD,$46,$31,$A7,$20,$22,$FF,$00,$05 ; $2601
-        DB      $78,$2A,$05,$CB,$2A,$05,$E2,$30,$35,$10,$20,$4C,$4D,$26,$35,$30 ; $2611
-        DB      $40,$08,$14,$2B,$02,$DF,$F6,$30,$1E,$68,$FF,$32,$FF,$51,$00 ; $2621
+
+;*******************************************************************************
+; Two four-byte palette records.
+;*******************************************************************************
+
+GAME_PALETTES:
+        DB      $5A,$7D,$F4,$00,$5A,$7D,$F4,$00
+
+;*******************************************************************************
+; UPI event dispatch records: event/dispatch byte and destination word.
+;*******************************************************************************
+
+GAME_DOIT_TABLE:
+        DB      $54
+        DW      $3232
+        DB      $55
+        DW      $25E8
+        DB      $56
+        DW      $3236
+        DB      $57
+        DW      $25EC
+        DB      $58
+        DW      $323A
+        DB      $59
+        DW      $25F0
+        DB      $5A
+        DW      $323E
+        DB      $5B
+        DW      $25F4
+        DB      $4E
+        DW      $3160
+        DB      $51
+        DW      $25D3
+        DB      $48
+        DW      $2CB1
+        DB      $47
+        DW      $2CA8
+        DB      $06
+        DW      $2608
+        DB      $45
+        DW      $268F
+        DB      $44
+        DW      $2657
+        DB      $43
+        DW      $2A10
+        DB      $0F
+        DW      $2245
+        DB      $50
+        DW      $2657
+        DB      $42
+        DW      $2671
+        DB      ENDx
+
+;*******************************************************************************
+; Decrement counters, update display and process direction controls.
+;*******************************************************************************
+
+SERVICE_DISPLAY_COUNTDOWN:
+        RST     $38
+        DB      DECCTS+1,$FE
+        CALL    $36F5
+        LD      A,($4FD7)
+        AND     A
+        RET     Z
+        DI
+        RST     $38
+        DB      DISNUM+1,$10,$00,$0C,$82
+        DW      $4FD7
+        RET
+
+SELECT_DIRECTION_1:
+        LD      E,$01
+        JR      APPLY_DIRECTION
+SELECT_DIRECTION_2:
+        LD      E,$02
+        JR      APPLY_DIRECTION
+SELECT_DIRECTION_3:
+        LD      E,$03
+        JR      APPLY_DIRECTION
+SELECT_DIRECTION_4:
+        LD      E,$04
+
+APPLY_DIRECTION:
+        RST     $18
+        CP      E
+        RET     NZ
+        LD      HL,$4E38
+        LD      A,(HL)
+        AND     $A0
+        CP      $80
+        RET     NZ
+        LD      A,(HL)
+        AND     $F0
+        OR      B
+        LD      (HL),A
+        RET
+
+;*******************************************************************************
+; Check remaining player state and display game-over information.
+;*******************************************************************************
+
+CHECK_PLAYER_END:
+        CALL    $3146
+        AND     A
+        JR      NZ,$262F
+        RST     $38
+        DB      INTPC
+        DB      RCALL+1
+        DW      $2A78
+        DB      RCALL+1
+        DW      $2ACB
+        DB      RCALL+1
+        DW      $30E2
+        DB      STRDIS+1,$10,$20,$4C
+        DW      $264D
+        DB      STRDIS+1,$30,$40,$08
+        DW      $2B14
+        DB      XINTC
+        RST     $18
+        OR      $30
+        LD      E,$68
+        RST     $38
+        DB      CHRDIS
+        RST     $38
+        DB      PAWS+1,$00
 
 ;*******************************************************************************
 ; Advance active player and test remaining state.
@@ -834,7 +979,22 @@ UPDATE_GAME_STATE_FLAGS:
         RET
         EX      AF,AF'
         INC     C
-        DB      $23,$10,$0C,$23,$51,$8B,$26,$C0,$FF,$11,$80,$C9 ; $2683
+
+;*******************************************************************************
+; Remaining original event-table bytes.
+;*******************************************************************************
+
+EVENT_TABLE_TAIL:
+        DB      $23,$10,$0C,$23,$51,$8B,$26,$C0
+
+;*******************************************************************************
+; Decrement counter 7.
+;*******************************************************************************
+
+SERVICE_COUNTER_7:
+        RST     $38
+        DB      DECCTS+1,$80
+        RET
 
 NATIVE_268F:
         LD      B,$00
@@ -1416,8 +1576,15 @@ NATIVE_29AD:
         DB      INDEXW+1
         DW      $29BA
         JR      NATIVE_29A4
-        DB      $0C,$08,$0E,$08,$10,$08,$12,$08,$06,$03,$08,$05,$0A,$07,$0C,$09 ; $29BA
-        DB      $08,$10,$18,$20 ; $29CA
+
+;*******************************************************************************
+; Indexed direction and coordinate values.
+;*******************************************************************************
+
+TRACKING_DIRECTION_VALUES:
+        DB      $0C,$08,$0E,$08,$10,$08,$12,$08
+        DB      $06,$03,$08,$05,$0A,$07,$0C,$09
+        DB      $08,$10,$18,$20
 
 NATIVE_29CE:
         RES     6,(IX+$11)
@@ -1454,8 +1621,25 @@ NATIVE_2A02:
         XOR     A
         LD      ($4FD7),A
         DI
-        DB      $FF,$37,$10,$00,$00,$02,$D7,$4F,$C9,$21,$1E,$4F,$CB,$6E,$CB,$AE ; $2A07
-        DB      $20,$02,$CB,$EE,$CD,$06,$2A ; $2A17
+
+;*******************************************************************************
+; Display pending count and update state bits.
+;*******************************************************************************
+
+DISPLAY_PENDING_COUNT:
+        RST     $38
+        DB      DISNUM+1,$10,$00,$00,$02
+        DW      $4FD7
+        RET
+
+UPDATE_PENDING_FLAGS:
+        LD      HL,$4F1E
+        BIT     5,(HL)
+        RES     5,(HL)
+        JR      NZ,UPDATE_PENDING_DISPLAY
+        SET     5,(HL)
+UPDATE_PENDING_DISPLAY:
+        CALL    $2A06
 
 NATIVE_2A1E:
         LD      HL,$4F24
@@ -1479,7 +1663,20 @@ NATIVE_2A1E:
 NATIVE_2AE6:
         LD      A,$7D
         OUT     ($07),A
-        DB      $FF,$00,$05,$78,$2A,$05,$E2,$30,$51,$78,$78 ; $2AEA
+
+;*******************************************************************************
+; Invoke display helpers in the BIOS UPI interpreter.
+;*******************************************************************************
+
+DISPLAY_AND_PAUSE:
+        RST     $38
+        DB      INTPC
+        DB      RCALL+1
+        DW      $2A78
+        DB      RCALL+1
+        DW      $30E2
+        DB      PAWS+1,$78
+        DB      $78
 
 NATIVE_2AF5:
         LD      HL,$4FD8
@@ -1496,9 +1693,29 @@ NATIVE_2B08:
         CALL    NATIVE_22E5
         JR      NZ,NATIVE_2B08
         RET
-        DB      $CD,$E5,$22,$28,$FB,$C9,$50,$4C,$41,$59,$45,$52,$00,$50,$4C,$41 ; $2B0E
-        DB      $4E,$45,$54,$00,$53,$48,$49,$50,$53,$00,$28,$50,$55,$4C,$4C,$20 ; $2B1E
-        DB      $54,$52,$49,$47,$47,$45,$52,$29,$00,$CB ; $2B2E
+
+;*******************************************************************************
+; Wait for the input condition.
+;*******************************************************************************
+
+WAIT_FOR_TRIGGER:
+WAIT_FOR_TRIGGER_LOOP:
+        CALL    $22E5
+        JR      Z,WAIT_FOR_TRIGGER_LOOP
+        RET
+
+TEXT_PLAYER:
+        DB      "PLAYER",0
+
+TEXT_PLANET:
+        DB      "PLANET",0
+
+TEXT_SHIPS:
+        DB      "SHIPS",0
+
+TEXT_PULL_TRIGGER:
+        DB      "(PULL TRIGGER)",0
+        DB      $CB ; $2B37
 
 ;*******************************************************************************
 ; Initialize a secondary indexed object slot.
@@ -1851,7 +2068,7 @@ NATIVE_2D91:
         DW      $4F3B
         LD      C,$0C
         JR      NATIVE_2D8D
-        DB      $CD,$BC,$2D ; $2DA8
+        CALL    $2DBC
 
 NATIVE_2DAB:
         CALL    $31EB
@@ -2251,8 +2468,15 @@ NATIVE_300A:
         PUSH    IY
         POP     IX
         JP      $2781
-        DB      $FD,$FD,$FD,$FD,$FD,$FF,$01,$03,$00,$04,$00,$06,$07,$05,$00,$02 ; $3011
-        DB      $01,$03 ; $3021
+
+;*******************************************************************************
+; Indexed movement values.
+;*******************************************************************************
+
+PLAYER_MOVEMENT_LOOKUP:
+        DB      $FD,$FD,$FD,$FD,$FD,$FF,$01,$03
+        DB      $00,$04,$00,$06,$07,$05,$00,$02
+        DB      $01,$03
 
 NATIVE_3023:
         LD      HL,$4F1E
@@ -3894,7 +4118,7 @@ SOUND_STREAM_39D9:
         DB      SND_CLEAR_PORTS
         DB      SND_YIELD,$FF
         DB      SND_END
-        DB      $FF ; $3A06
+        DB      $FF              ; Byte preceding graphics records
 
 ;*******************************************************************************
 ; PATTERN_3A07

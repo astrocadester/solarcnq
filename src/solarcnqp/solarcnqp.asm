@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3472
 ; Original   : solarcnqp.bin — SHA-1 99139da1e5b8a52251033de6902b537d3f9ab6bc
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0014
+; Revision   : v20261204-0015
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -174,7 +174,13 @@ NATIVE_20F0:
         NOP
         NOP
         JP      $0200
-        DB      $63,$7D,$F4,$00,$63,$7D,$F4,$00 ; $20FE
+
+;*******************************************************************************
+; Two four-byte palette records.
+;*******************************************************************************
+
+GAME_PALETTES:
+        DB      $63,$7D,$F4,$00,$63,$7D,$F4,$00
 
 NATIVE_2106:
         RST     $38
@@ -197,7 +203,13 @@ NATIVE_210A:
         CALL    NATIVE_22C0
         CALL    NATIVE_2595
         JR      NATIVE_210A
-        DB      $00,$00,$00,$00 ; $212A
+
+;*******************************************************************************
+; Four zero bytes.
+;*******************************************************************************
+
+EVENT_LOOP_PADDING:
+        DB      $00,$00,$00,$00
 
 NATIVE_212E:
         CALL    NATIVE_221A
@@ -718,7 +730,7 @@ NATIVE_24DE:
         POP     HL
         SET     5,(HL)
         SET     7,(HL)
-        DB      $C9 ; $24F7
+        RET
 
 NATIVE_24F8:
         LD      A,E
@@ -782,8 +794,16 @@ NATIVE_253A:
         EXX
         POP     DE
         RET
-        DB      $03,$03,$03,$03,$04,$04,$04,$04,$05,$05,$06,$07,$08,$09,$0A,$0C ; $2542
-        DB      $10,$15,$20,$00,$02,$02,$02,$02,$02 ; $2552
+
+;*******************************************************************************
+; Indexed scale and movement values.
+;*******************************************************************************
+
+OBJECT_SCALE_VALUES:
+        DB      $03,$03,$03,$03,$04,$04,$04,$04
+        DB      $05,$05,$06,$07,$08,$09,$0A,$0C
+        DB      $10,$15,$20,$00,$02,$02,$02,$02
+        DB      $02
 
 NATIVE_255B:
         LD      HL,$4F11
@@ -1352,8 +1372,16 @@ NATIVE_2AE7:
         SET     2,(HL)
         POP     HL
         RET
-        DB      $FD,$FD,$FD,$FD,$FD,$FD,$FD,$FD,$FD,$FD,$FF,$FF,$01,$01,$03,$03 ; $2AFF
-        DB      $00,$04,$00,$06,$07,$05,$00,$02,$01,$03 ; $2B0F
+
+;*******************************************************************************
+; Indexed movement values.
+;*******************************************************************************
+
+PLAYER_MOVEMENT_LOOKUP:
+        DB      $FD,$FD,$FD,$FD,$FD,$FD,$FD,$FD
+        DB      $FD,$FD,$FF,$FF,$01,$01,$03,$03
+        DB      $00,$04,$00,$06,$07,$05,$00,$02
+        DB      $01,$03
 
 NATIVE_2B19:
         LD      IY,$4E60
@@ -1436,7 +1464,16 @@ NATIVE_2B88:
         LD      C,$02
         JR      Z,$2B8E
         LD      C,$06
-        DB      $ED,$51,$0C,$ED,$59,$C9 ; $2B8E
+
+;*******************************************************************************
+; Write D and E to successive output ports.
+;*******************************************************************************
+
+WRITE_OUTPUT_PAIR:
+        OUT     (C),D
+        INC     C
+        OUT     (C),E
+        RET
 
 NATIVE_2B94:
         PUSH    HL
@@ -1457,9 +1494,32 @@ NATIVE_2B94:
         EX      DE,HL
         POP     HL
         RET
-        DB      $FF,$37,$00,$55,$08,$84,$2B,$4F,$3A,$F3,$4F,$3D,$C8,$FF,$37,$28 ; $2BA9
-        DB      $55,$04,$84,$2D,$4F,$3D,$C8,$FF,$37,$50,$55,$0C,$84,$2F,$4F,$3D ; $2BB9
-        DB      $C8,$FF,$37,$78,$55,$04,$84,$31,$4F,$C9 ; $2BC9
+
+;*******************************************************************************
+; Display packed decimal player values using inline UPI operands.
+;*******************************************************************************
+
+DISPLAY_PLAYER_COUNTS:
+        RST     $38
+        DB      DISNUM+1,$00,$55,$08,$84
+        DW      $4F2B
+        LD      A,($4FF3)
+        DEC     A
+        RET     Z
+        RST     $38
+        DB      DISNUM+1,$28,$55,$04,$84
+        DW      $4F2D
+        DEC     A
+        RET     Z
+        RST     $38
+        DB      DISNUM+1,$50,$55,$0C,$84
+        DW      $4F2F
+        DEC     A
+        RET     Z
+        RST     $38
+        DB      DISNUM+1,$78,$55,$04,$84
+        DW      $4F31
+        RET
 
 NATIVE_2BD3:
         CALL    NATIVE_2BF8
@@ -1592,7 +1652,14 @@ NATIVE_2DAE:
         POP     HL
         SET     6,(HL)
         RET
-        DB      $00,$FE,$02,$FE,$02,$00,$02,$02,$00,$02,$FE,$02,$FE,$00,$FE,$FE ; $2DB2
+
+;*******************************************************************************
+; Eight signed coordinate-delta pairs.
+;*******************************************************************************
+
+OBJECT_DELTA_TABLE:
+        DB      $00,$FE,$02,$FE,$02,$00,$02,$02
+        DB      $00,$02,$FE,$02,$FE,$00,$FE,$FE
 
 NATIVE_2DC2:
         BIT     7,(HL)

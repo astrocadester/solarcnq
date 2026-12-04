@@ -278,3 +278,16 @@ User confirmed all four builds passed at v20261204-0013 (4abf093). This pass dec
 | solarcnq | 780 | 1784 | 981 |
 
 Native verification pending. Semantic interpretation of address-based entries and mixed UPI streams remains incomplete.
+
+## UPI display and data pass — v20261204-0015
+
+User confirmed all four builds passed at v20261204-0014 (72361c0). This pass separates additional BIOS numeric display operands, event-table records, lookup values, palette records and native control routines. Several overlapping instruction/data boundaries in the late ROMs require a separate semantic audit; byte-exact assembly alone does not prove their interpretation.
+
+| Set | New bytes | Remaining raw bytes |
+|---|---:|---:|
+| solarcnqp | 128 | 3348 |
+| solarcnqp28 | 274 | 3400 |
+| solarcnqp39 | 348 | 633 |
+| solarcnq | 348 | 633 |
+
+Native verification pending.
