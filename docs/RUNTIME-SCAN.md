@@ -1,6 +1,6 @@
 # Solar Conqueror Runtime Scan
 
-Revision: v20261204-0005
+Revision: v20261204-0006
 
 All four ROM images were decompressed and CRC32-verified. Each is 8192 bytes at $2000–$3FFF.
 
@@ -170,3 +170,16 @@ User verified v20261204-0004 (9634938): all four ROMs byte-identical with bundle
 | solarcnq | 21 | 40 | 0 | 7122 |
 
 Interrupt save/restore sequences, selected restart helpers, menu strings and uniform FF fill runs are explicit. BIOS inline operand boundaries and remaining startup code are open. Raw counts refer to address-annotated DB records, not necessarily executable code.
+
+## Comparative native pass
+
+Production is the primary analysis target. Transfer complete byte-matching instruction/data regions to other revisions only after checking destination boundaries. Each ASM is independent; no inter-cartridge source includes or build dependencies. All previously verified reference ROMs remain unchanged. Native verification of revisions 0005 and 0006 is pending.
+
+| Set | Newly classified bytes | Remaining raw DB bytes |
+|---|---:|---:|
+| solarcnqp | 180 | 6929 |
+| solarcnqp28 | 162 | 6293 |
+| solarcnqp39 | 675 | 6447 |
+| solarcnq | 675 | 6447 |
+
+See [cross-ROM equivalence](CROSS-ROM.md) for the actual matching regions.
