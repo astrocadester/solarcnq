@@ -1,24 +1,114 @@
-# solarcnq
-Solar Conqueror 太陽の征服者 Disassembly
+# Solar Conqueror
 
-November 1982 on Bally Astrocade
+This project is a byte-exact disassembly of four **Solar Conqueror** cartridge revisions for the Bally Professional Arcade / Astrocade, developed by Action Graphics and published by Astrocade.
 
-The game's release date is 1982 on the game box and 1981 on the cartridge.
+|  |  |
+| --- | --- |
+| Cartridge ROM | 8 KB at `$2000-$3FFF` |
+| Assembler | Bruce Norskog's zmac 1.3 |
+| MAME packages | `roms/solarcnqp.zip`, `roms/solarcnqp28.zip`, `roms/solarcnqp39.zip`, `roms/solarcnq.zip` |
 
-Solar Conqueror is a top-down viewed shoot 'em up with multidirectional shooting and movement similar to Asteroids or Robotron. The war hungry DEMENS are threatening to wipe out the player's race with a radiation death ray and therefore the player has to conquer their solar systems.
+## The game
 
-Each solar system consists of two or four planets and to conquer them all planets have to be defeated. In each screen a planet is located to the far right of the screen and from it various alien defenders will appear. To defeat the planet and move on to the next one the player has to kill all the enemies while avoiding getting hit by them. There are three different enemies: kamikaze combat ships, ground-to-air missiles and super fighting (killer) satellites. There are also asteroids floating around the planets that has to be avoided. Larger planets have stronger gravity which leads to the spaceship being harder control. The effect of the gravity increases as the ship gets closer to the planet.
+Solar Conqueror is a multidirectional space shooter. Players defend their race against the DEMENS by conquering solar systems, defeating planetary defenders and avoiding asteroids. Larger planets exert stronger gravity. Up to four players may participate, with selectable starting conditions and ship counts.
 
-The game can be played by up to four players. Before starting out it's possible to choose how many lives each player should have and at what levels they should start on, thereby handicapping more skilled players. Any contact with an enemy, a projectile or a planet leads to a lost life but a new one is given for each solar system conquered.
+The game box dates the release to 1982; the cartridge carries a 1981 date.
 
-Design by	Scot L. Norris
-Audio by	Scot L. Norris
-Programmed by	Thomas McHugh
-Graphics by	Julie Malan
+## Project layout
 
-Developers
-Action Graphics
+| Path | Contents |
+| --- | --- |
+| `src/solarcnqp/solarcnqp.asm` | Independent annotated Z80 cartridge source |
+| `src/solarcnqp28/solarcnqp28.asm` | Independent annotated Z80 cartridge source |
+| `src/solarcnqp39/solarcnqp39.asm` | Independent annotated Z80 cartridge source |
+| `src/solarcnq/solarcnq.asm` | Independent annotated Z80 cartridge source |
+| `HVGLIB.H` | Astrocade system equates and UPI macros |
+| `build.sh` | Linux assembly, verification and MAME packaging |
+| `build.bat`, `build.ps1` | Windows assembly, verification and MAME packaging |
+| `tools/zmac`, `tools/zmac.exe` | Bundled zmac 1.3 |
+| `roms/original/` | Original cartridge reference archives |
+| `build/` | Generated binaries and listings |
+| `roms/` | Generated MAME cartridge packages |
+| `docs/` | Technical analysis and original prototype documentation |
+| `images/` | Cartridge artwork and memory maps |
 
-Publishers
-Astrocade
+## ROM organization
 
+| ROM set | Original member | SHA-1 |
+| --- | --- | --- |
+| solarcnqp | `solarcnqp.bin` | `99139da1e5b8a52251033de6902b537d3f9ab6bc` |
+| solarcnqp28 | `solarcnqp28.bin` | `90900ec2c1fb9d476db22fd479400a6315230f9f` |
+| solarcnqp39 | `solarcnqp39.bin` | `eba87f0296ff0759eb25a094ea98fd05d9eb91b6` |
+| solarcnq | `scnquer.bin` | `3185285687a1b4f643329bea94cba398e1b3ed4b` |
+
+![Solar Conqueror Z80 memory map](images/solarcnq-memory-map.svg)
+
+The map uses production cartridge addresses. All four revisions use the same console address space; the internal cartridge routines and data are relocated as follows.
+
+| Region | Prototype | Prototype 28 | Prototype 39 / Production |
+| --- | ---: | ---: | ---: |
+| Cartridge header | `$2000-$2018` | `$2000-$2018` | `$2000-$2018` |
+| Sound event records | `$314C-$3193` | `$3510-$3557` | `$3DEE-$3E35` |
+| Event selector | `$3409` | `$3699` | `$3E3F` |
+| Sound interpreter | `$3472` | `$3702` | `$3EA5` |
+| Sound dictionary | `$351B` | `$37BA` | `$3F59` |
+| Periodic sound service | `$3537` | `$37D8` | `$3F79` |
+| Graphics pointer table | `$3700` | `$38B0` | `$3D5E` |
+
+## Code architecture
+
+### Astrocade User Program Interface
+
+The cartridge uses native Z80 gameplay code and Astrocade UPI services, including indexed lookup, display and random-number operations. No general-purpose TERSE runtime has been identified.
+
+### Native object processing
+
+Indexed object records hold movement and display state. Native routines update coordinates, evaluate bounds and overlap, allocate slots and select graphics descriptors. Interrupt services coordinate recurring frame updates.
+
+### Graphics and scoring
+
+Graphics records contain dimensions and packed two-bit pixels. The assembly displays each bitmap row inline using dots and color indices 1–3. Score updates use packed BCD arithmetic.
+
+### Sound interpreter
+
+All four revisions contain an indexed sound command interpreter. The vocabulary expands from 14 to 15 to 16 commands. DE points into the command stream; the command dictionary selects a native handler. Event records provide priority and stream pointers, and periodic services update two modulation records.
+
+
+## Build
+
+Both scripts use the bundled zmac 1.3 assembler.
+
+Linux:
+
+```sh
+./build.sh
+```
+
+Windows 10/11:
+
+```bat
+build.bat
+```
+
+Each script prepares output, assembles the selected native sources, verifies all 8192 bytes against the corresponding original cartridge, and packages the MAME ROM set. All four sets build by default. To select one set, use its name with a leading hyphen (for example, `./build.sh -solarcnqp28`).
+
+Generated binaries and listings are placed in `build/`; MAME cartridge packages are placed in `roms/`.
+
+## Run in MAME
+
+From the project directory:
+
+```sh
+mame astrocde -window -skip_gameinfo -cart roms/scnquer.bin
+```
+
+The Astrocade system ROM must be available to MAME.
+
+## Credits
+
+- Scot L. Norris — design and audio
+- Thomas McHugh — programming
+- Julie Malan — graphics
+- Action Graphics — development
+- Astrocade — publishing
+- Richard C. Degler, Adam Trionfo, and Lance F. Squire — HVGLIB.H history and transcription
