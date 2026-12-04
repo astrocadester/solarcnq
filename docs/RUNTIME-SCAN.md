@@ -312,3 +312,16 @@ All four native builds must be repeated. No new raw-byte classification is claim
 User confirmed all four builds passed at 0016 (07ee37a). The late sources now express the complete JP, NEG and indexed SET instructions previously split across raw and classified bytes. The moving-record pointer table begins at $3688; its three descriptors are at $368E, $3691 and $3694. The player-display helper at $2D6A is expressed in native instructions. Existing symbolic references to former split boundaries retain their original numeric addresses until each is audited separately. No runtime behavior change is intended.
 
 Native verification pending.
+
+## Startup and display paths — v20261204-0018
+
+User confirmed all four builds passed at 0017 (a801e45). This pass recovers native startup and display routines and separates additional BIOS macro-stream operands where boundaries agree. Unresolved boundaries remain raw.
+
+| Set | New bytes | Remaining raw bytes |
+|---|---:|---:|
+| solarcnqp | 102 | 3246 |
+| solarcnqp28 | 107 | 3293 |
+| solarcnqp39 | 450 | 134 |
+| solarcnq | 450 | 134 |
+
+Native verification pending.

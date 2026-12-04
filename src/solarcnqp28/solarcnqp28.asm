@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3702
 ; Original   : solarcnqp28.bin — SHA-1 90900ec2c1fb9d476db22fd479400a6315230f9f
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0017
+; Revision   : v20261204-0018
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -63,10 +63,33 @@ RST30_VECTOR:
 
 ; Unclassified cartridge regions (incremental RE).
 UNCLASSIFIED_2019:
-        DB      $00,$90,$20,$FF,$1B,$00,$4F,$B0,$00,$00,$FF,$4B,$86,$20,$74,$20 ; $2019
-        DB      $3E,$80,$18,$02,$3E,$40,$32,$36,$4F,$FF,$4D,$67,$20,$01,$F3,$4F ; $2029
-        DB      $3A,$F3,$4F,$47,$3D,$FE,$04,$30,$F0,$21,$26,$4F,$36,$07,$23,$10 ; $2039
-        DB      $FB ; $2049
+        DB      $00,$90,$20 ; $2019
+
+;*******************************************************************************
+; Clear parameter RAM, obtain menu input and initialize player settings.
+;*******************************************************************************
+
+CONFIGURE_GAME_PARAMETERS:
+        RST     $38
+        DB      FILL+1,$00,$4F,$B0,$00,$00
+        RST     $38
+        DB      MENU+1,$86,$20,$74,$20
+        LD      A,$80
+        JR      $202F
+        LD      A,$40
+        LD      ($4F36),A
+        RST     $38
+        DB      GETPAR+1,$67,$20
+        LD      BC,$4FF3
+        LD      A,($4FF3)
+        LD      B,A
+        DEC     A
+        CP      $04
+        JR      NC,$2032
+        LD      HL,$4F26
+        LD      (HL),$07
+        INC     HL
+        DJNZ    $2045
 
 ;*******************************************************************************
 ; Interrupt initialization and game entry
@@ -497,11 +520,46 @@ NATIVE_25AE:
         DB      $0F,$25,$0F,$24,$1F,$13,$3F,$0C,$54,$97,$2F,$55,$24,$26,$56,$9B ; $25E2
         DB      $2F,$57,$28,$26,$58,$9F,$2F,$59,$2C,$26,$5A,$A3,$2F,$5B,$30,$26 ; $25F2
         DB      $4F,$BA,$2E,$50,$9D,$2E,$51,$1E,$26,$41,$49,$26,$06,$89,$22,$42 ; $2602
-        DB      $5D,$25,$43,$C1,$2A,$0E,$DD,$21,$04,$DD,$21,$C0,$FF,$11,$FF,$C3 ; $2612
-        DB      $EE,$33,$1E,$01,$18,$0A,$1E,$02,$18,$06,$1E,$03,$18,$02,$1E,$04 ; $2622
-        DB      $3A,$25,$4F,$BB,$C0,$21,$60,$4E,$CB,$6E,$23,$28,$04,$78,$E6,$08 ; $2632
-        DB      $47,$7E,$E6,$F0,$B0,$77,$C9,$21,$12,$4F,$CB,$CE,$C9,$01,$89,$22 ; $2642
-        DB      $51,$56,$26,$C0,$FF,$11,$0F,$C9 ; $2652
+        DB      $5D,$25,$43,$C1,$2A,$0E,$DD,$21,$04,$DD,$21,$C0 ; $2612
+
+;*******************************************************************************
+; Decrement all BIOS counters.
+;*******************************************************************************
+
+SERVICE_ALL_COUNTERS:
+        RST     $38
+        DB      DECCTS+1,$FF
+        JP      $33EE
+
+;*******************************************************************************
+; Select direction and update player object flags.
+;*******************************************************************************
+
+SELECT_PLAYER_DIRECTION:
+        LD      E,$01
+        JR      $2632
+        LD      E,$02
+        JR      $2632
+        LD      E,$03
+        JR      $2632
+        LD      E,$04
+        LD      A,($4F25)
+        CP      E
+        RET     NZ
+        LD      HL,$4E60
+        BIT     5,(HL)
+        INC     HL
+        JR      Z,$2643
+        LD      A,B
+        AND     $08
+        LD      B,A
+        LD      A,(HL)
+        AND     $F0
+        OR      B
+        LD      (HL),A
+        RET     
+        DB      $21,$12,$4F,$CB,$CE,$C9,$01,$89,$22,$51,$56,$26,$C0,$FF,$11,$0F ; $2649
+        DB      $C9 ; $2659
 
 ;*******************************************************************************
 ; Update indexed coordinates and record flags.
@@ -972,8 +1030,21 @@ NATIVE_2E8A:
         LD      HL,$4FDE
         SET     7,(HL)
         RET
-        DB      $CD,$AF,$2E,$19,$01,$08,$C4,$11,$48,$01,$DD,$21,$0D,$02,$F3,$FF ; $2E9D
-        DB      $36,$C9 ; $2EAD
+
+;*******************************************************************************
+; Prepare and display numeric value through the BIOS.
+;*******************************************************************************
+
+DISPLAY_SCORE_VALUE:
+        CALL    $2EAF
+        ADD     HL,DE
+        LD      BC,$C408
+        LD      DE,$0148
+        LD      IX,$020D
+        DI      
+        RST     $38
+        DB      DISNUM
+        RET     
 
 NATIVE_2EAF:
         LD      HL,$4F28

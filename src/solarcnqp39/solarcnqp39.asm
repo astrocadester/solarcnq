@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3EA5
 ; Original   : solarcnqp39.bin — SHA-1 eba87f0296ff0759eb25a094ea98fd05d9eb91b6
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0017
+; Revision   : v20261204-0018
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -72,14 +72,81 @@ UNCLASSIFIED_2019:
 IRQ_VECTOR_TABLE:
         DB      $00
         DW      IRQ_SAVE_CONTEXT,IRQ_MAIN,IRQ_SECONDARY
-        DB      $FF,$1B,$00,$4F,$B0,$00,$00,$11,$C1,$20,$FF,$4D,$A9,$20,$01,$F3 ; $2020
-        DB      $4F,$7E,$3D,$FE,$04,$30,$F3,$FF,$4D,$B6,$20,$01,$2F,$4F,$3A,$F3 ; $2030
-        DB      $4F,$47,$7E,$A7,$28,$F1,$23,$77,$10,$FC,$FF,$35,$38,$20,$05,$B6 ; $2040
-        DB      $20,$FF,$35,$30,$30,$45,$B4,$20,$FF,$35,$40,$20,$2C,$57,$35,$3E ; $2050
-        DB      $31,$08,$16,$30,$21,$2B,$4F,$3A,$F3,$4F,$47,$0E,$09,$C5,$E5,$1E ; $2060
-        DB      $00,$21,$14,$2B,$FF,$34,$1E,$38,$08,$FF,$32,$3C,$08,$06,$01,$E1 ; $2070
-        DB      $E5,$1E,$58,$FF,$4E,$7E,$A7,$20,$06,$1E,$58,$FF,$36,$18,$F2,$35 ; $2080
-        DB      $E1,$C1,$23,$7A,$C6,$08,$57,$10,$D4,$FF,$51,$2D ; $2090
+
+;*******************************************************************************
+; Clear parameter RAM, prompt for players and ships, initialize selections and display player values.
+;*******************************************************************************
+
+CONFIGURE_GAME_PARAMETERS:
+        RST     $38
+        DB      FILL+1,$00,$4F,$B0,$00,$00
+        LD      DE,$20C1
+        RST     $38
+        DB      GETPAR+1,$A9,$20
+        LD      BC,$4FF3
+        LD      A,(HL)
+        DEC     A
+        CP      $04
+        JR      NC,$202A
+        RST     $38
+        DB      GETPAR+1,$B6,$20
+        LD      BC,$4F2F
+        LD      A,($4FF3)
+        LD      B,A
+        LD      A,(HL)
+        AND     A
+        JR      Z,$2037
+        INC     HL
+        LD      (HL),A
+        DJNZ    $2046
+        RST     $38
+        DB      STRDIS+1,$38,$20,$05,$B6,$20
+        RST     $38
+        DB      STRDIS+1,$30,$30,$45,$B4,$20
+        RST     $38
+        DB      STRDIS+1,$40,$20,$2C,$57,$35
+        LD      A,$31
+        EX      AF,AF'
+        LD      D,$30
+        LD      HL,$4F2B
+        LD      A,($4FF3)
+        LD      B,A
+        LD      C,$09
+        PUSH    BC
+        PUSH    HL
+        LD      E,$00
+        LD      HL,$2B14
+        RST     $38
+        DB      STRDIS
+        LD      E,$38
+        EX      AF,AF'
+        RST     $38
+        DB      CHRDIS
+        INC     A
+        EX      AF,AF'
+        LD      B,$01
+        POP     HL
+        PUSH    HL
+        LD      E,$58
+        RST     $38
+        DB      GETNUM
+        LD      A,(HL)
+        AND     A
+        JR      NZ,$208F
+        LD      E,$58
+        RST     $38
+        DB      DISNUM
+        JR      $2081
+        DEC     (HL)
+        POP     HL
+        POP     BC
+        INC     HL
+        LD      A,D
+        ADD     A,$08
+        LD      D,A
+        DJNZ    $206D
+        RST     $38
+        DB      PAWS+1,$2D
 
 ;*******************************************************************************
 ; Set interrupt vector page and initial player state.
@@ -379,10 +446,38 @@ NATIVE_2264:
         DB      $00,$00,$A0,$58,$AA,$1D,$10,$08,$80,$40,$00,$35,$3C,$4B,$2C,$EE ; $2275
         DB      $22,$1D,$28,$54,$3C,$04,$00,$1D,$64,$54,$14,$04,$FF,$35,$00,$10 ; $2285
         DB      $06,$F4,$22,$35,$98,$10,$0E,$00,$23,$05,$C3,$27,$05,$E2,$30,$7B ; $2295
-        DB      $01,$42,$4F,$19,$91,$25,$37,$00,$4A,$4E,$81,$2F,$4F,$02,$D7,$11 ; $22A5
-        DB      $84,$4A,$01,$6C,$82,$FF,$36,$3E,$A2,$D3,$00,$3E,$D1,$D3,$01,$CD ; $22B5
-        DB      $F8,$27,$FB,$FF,$43,$40,$23,$FF,$45,$81,$26,$CD,$DB,$22,$CD,$39 ; $22C5
-        DB      $3E,$CD,$5E,$35,$18,$E9,$CD,$E5,$22,$C8,$21,$DE,$4F,$CB,$FE,$C9 ; $22D5
+        DB      $01,$42,$4F,$19,$91,$25,$37,$00,$4A,$4E,$81,$2F,$4F ; $22A5
+
+;*******************************************************************************
+; Display selected value, set video ports, service input and sound in foreground.
+;*******************************************************************************
+
+SERVICE_GAME_FOREGROUND:
+        LD      (BC),A
+        RST     $10
+        LD      DE,$4A84
+        LD      BC,$826C
+        RST     $38
+        DB      DISNUM
+        LD      A,$A2
+        OUT     ($00),A
+        LD      A,$D1
+        OUT     ($01),A
+        CALL    $27F8
+        EI      
+        RST     $38
+        DB      SENTRY+1,$40,$23
+        RST     $38
+        DB      DOIT+1,$81,$26
+        CALL    $22DB
+        CALL    $3E39
+        CALL    $355E
+        JR      $22C4
+        CALL    $22E5
+        RET     Z
+        LD      HL,$4FDE
+        SET     7,(HL)
+        RET     
 
 NATIVE_22E5:
         RST     $18
@@ -1648,17 +1743,98 @@ NATIVE_2A1E:
         DI
         JP      $36CB
         DB      $20,$DE,$06,$2F,$2A,$02,$06,$0A,$AA,$2A,$AA,$AF,$FE,$AF,$FE,$2A ; $2A2A
-        DB      $AA,$0A,$AA,$05,$78,$2A,$05,$D1,$20,$17,$B6,$2C,$08,$19,$91,$25 ; $2A3A
-        DB      $05,$08,$2B,$05,$83,$2A,$05,$E2,$30,$05,$0E,$2B,$05,$78,$2A,$05 ; $2A4A
-        DB      $26,$31,$1D,$3F,$00,$07,$07,$AA,$37,$40,$00,$14,$01,$2F,$4F,$05 ; $2A5A
-        DB      $6A,$2D,$7B,$10,$1E,$4F,$7B,$10,$24,$4F,$05,$08,$2B,$08,$F3,$FF ; $2A6A
-        DB      $1B,$00,$40,$25,$0F,$00,$C3,$36,$3E,$FF,$00,$35,$58,$16,$24,$14 ; $2A7A
-        DB      $2B,$37,$90,$12,$64,$01,$2F,$4F,$35,$28,$16,$2C,$22,$2B,$35,$30 ; $2A8A
-        DB      $43,$2C,$1B,$2B,$35,$30,$2D,$28,$57,$35,$05,$DE,$2A,$02,$21,$2A ; $2A9A
-        DB      $4F,$11,$60,$29,$01,$68,$82,$FF,$36,$DF,$FF,$5D,$3B,$4F,$11,$70 ; $2AAA
-        DB      $3F,$01,$6C,$01,$FF,$36,$CD,$46,$31,$11,$00,$12,$01,$6C,$82,$FF ; $2ABA
-        DB      $36,$DF,$47,$3E,$E0,$C6,$28,$10,$FC,$5F,$16,$00,$3E,$AA,$01,$18 ; $2ACA
-        DB      $07,$FF,$1C,$C9,$FF,$35,$18,$53,$24,$28,$2B,$C9 ; $2ADA
+        DB      $AA,$0A,$AA ; $2A3A
+
+;*******************************************************************************
+; BIOS macro stream for player display.
+;*******************************************************************************
+
+PLAYER_DISPLAY_UPI:
+        DB      RCALL+1
+        DW      $2A78
+        DB      RCALL+1
+        DW      $20D1
+        DB      SETOUT+1
+        DB      $B6,$2C,$08
+        DB      COLSET+1
+        DW      $2591
+        DB      RCALL+1
+        DW      $2B08
+        DB      RCALL+1
+        DW      $2A83
+        DB      RCALL+1
+        DW      $30E2
+        DB      RCALL+1
+        DW      $2B0E
+        DB      RCALL+1
+        DW      $2A78
+        DB      RCALL+1
+        DW      $3126
+        DB      RECTAN+1
+        DB      $3F,$00,$07,$07,$AA
+        DB      DISNUM+1
+        DB      $40,$00,$14,$01,$2F,$4F
+        DB      RCALL+1
+        DW      $2D6A
+        DB      SETB+1
+        DB      $10,$1E,$4F
+        DB      SETB+1
+        DB      $10,$24,$4F
+        DB      RCALL+1
+        DW      $2B08
+        DB      MRET
+
+;*******************************************************************************
+; Clear framebuffer and enter sound reset service.
+;*******************************************************************************
+
+CLEAR_DISPLAY_RAM:
+        DI      
+        RST     $38
+        DB      FILL+1,$00,$40,$25,$0F,$00
+        JP      $3E36
+        DB      $FF,$00,$35,$58,$16,$24,$14,$2B,$37,$90,$12,$64,$01,$2F,$4F,$35 ; $2A83
+        DB      $28,$16,$2C,$22,$2B,$35,$30,$43,$2C,$1B,$2B,$35,$30,$2D,$28,$57 ; $2A93
+        DB      $35,$05,$DE,$2A ; $2AA3
+
+;*******************************************************************************
+; Display player status values, draw rectangle and prompt text.
+;*******************************************************************************
+
+DRAW_PLAYER_STATUS_VALUES:
+        LD      (BC),A
+        LD      HL,$4F2A
+        LD      DE,$2960
+        LD      BC,$8268
+        RST     $38
+        DB      DISNUM
+        RST     $18
+        RST     $38
+        DB      INDEXB+1,$3B,$4F
+        LD      DE,$3F70
+        LD      BC,$016C
+        RST     $38
+        DB      DISNUM
+        CALL    $3146
+        LD      DE,$1200
+        LD      BC,$826C
+        RST     $38
+        DB      DISNUM
+        RST     $18
+        LD      B,A
+        LD      A,$E0
+        ADD     A,$28
+        DJNZ    $2ACF
+        LD      E,A
+        LD      D,$00
+        LD      A,$AA
+        LD      BC,$0718
+        RST     $38
+        DB      RECTAN
+        RET     
+        RST     $38
+        DB      STRDIS+1,$18,$53,$24,$28,$2B
+        RET     
 
 NATIVE_2AE6:
         LD      A,$7D
@@ -3329,12 +3505,64 @@ NATIVE_3466:
         LD      HL,$4F1E
         SET     4,(HL)
         SET     6,(HL)
-        DB      $FF,$51,$02,$F3,$FF,$1D,$98,$00,$08,$5B,$00,$3E,$F4,$D3,$01,$DF ; $3470
-        DB      $CD,$E4,$31,$2F,$21,$25,$4F,$A6,$77,$DF,$FF,$5D,$3B,$4F,$32,$23 ; $3480
-        DB      $4F,$35,$11,$00,$00,$21,$41,$4F,$20,$13,$23,$E5,$CD,$54,$31,$21 ; $3490
-        DB      $1E,$4F,$CB,$D6,$D7,$FE,$09,$D4,$54,$31,$D7,$57,$E1,$CB,$EE,$D7 ; $34A0
-        DB      $EB,$47,$AF,$57,$C6,$25,$27,$30,$01,$14,$10,$F8,$6F,$7A,$84,$27 ; $34B0
-        DB      $67,$22,$D3,$4F,$44,$4D,$F7 ; $34C0
+
+;*******************************************************************************
+; Update flags and calculate packed decimal bonus display values.
+;*******************************************************************************
+
+CALCULATE_BONUS_DISPLAY:
+        RST     $38
+        DB      PAWS+1,$02
+        DI      
+        RST     $38
+        DB      RECTAN+1,$98,$00,$08,$5B,$00
+        LD      A,$F4
+        OUT     ($01),A
+        RST     $18
+        CALL    $31E4
+        CPL     
+        LD      HL,$4F25
+        AND     (HL)
+        LD      (HL),A
+        RST     $18
+        RST     $38
+        DB      INDEXB+1,$3B,$4F
+        LD      ($4F23),A
+        DEC     (HL)
+        LD      DE,$0000
+        LD      HL,$4F41
+        JR      NZ,$34AD
+        INC     HL
+        PUSH    HL
+        CALL    $3154
+        LD      HL,$4F1E
+        SET     2,(HL)
+        RST     $10
+        CP      $09
+        CALL    NC,$3154
+        RST     $10
+        LD      D,A
+        POP     HL
+        SET     5,(HL)
+        RST     $10
+        EX      DE,HL
+        LD      B,A
+        XOR     A
+        LD      D,A
+        ADD     A,$25
+        DAA     
+        JR      NC,$34BA
+        INC     D
+        DJNZ    $34B4
+        LD      L,A
+        LD      A,D
+        ADD     A,H
+        DAA     
+        LD      H,A
+        LD      ($4FD3),HL
+        LD      B,H
+        LD      C,L
+        RST     $30
 
 NATIVE_34C7:
         DI
@@ -3368,10 +3596,38 @@ NATIVE_34F2:
         RST     $38
         DB      STRDIS+1,$24,$2C,$68
         DW      $3544
-        DB      $FF,$37,$24,$3C,$68,$84,$D3,$4F,$3A,$1E,$4F,$CB,$57,$28,$1F,$FF ; $3502
-        DB      $35,$1C,$52,$2C,$4A,$35,$D7,$FE,$09,$D8,$1E,$7C,$3E,$53,$FF,$32 ; $3512
-        DB      $3E,$31,$CD,$2B,$35,$3E,$32,$0E,$28,$1E,$1C,$FF,$32,$C9,$3A,$38 ; $3522
-        DB      $4E,$E6,$80,$C2,$DE,$2A,$C9 ; $3532
+
+;*******************************************************************************
+; Display bonus values and extra ship message.
+;*******************************************************************************
+
+DISPLAY_BONUS_AND_EXTRA_SHIP:
+        RST     $38
+        DB      DISNUM+1,$24,$3C,$68,$84,$D3,$4F
+        LD      A,($4F1E)
+        BIT     2,A
+        JR      Z,$3530
+        RST     $38
+        DB      STRDIS+1,$1C,$52,$2C,$4A,$35
+        RST     $10
+        CP      $09
+        RET     C
+        LD      E,$7C
+        LD      A,$53
+        RST     $38
+        DB      CHRDIS
+        LD      A,$31
+        CALL    $352B
+        LD      A,$32
+        LD      C,$28
+        LD      E,$1C
+        RST     $38
+        DB      CHRDIS
+        RET     
+        LD      A,($4E38)
+        AND     $80
+        JP      NZ,$2ADE
+        RET     
 
 TEXT_SURRENDERS:
         DB      "SURRENDERS",0
