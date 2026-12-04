@@ -1,0 +1,31 @@
+{
+  "format": "dna-memory-map",
+  "version": 1,
+  "cpu": "Z80",
+  "name": "Solar Conqueror development",
+  "entry": 8192,
+  "regions": [
+    {
+      "name": "System BIOS",
+      "kind": "rom",
+      "start": 0,
+      "bytes": 8192,
+      "file": "astrocade.bin"
+    },
+    {
+      "name": "Cartridge",
+      "kind": "rom",
+      "start": 8192,
+      "bytes": 8192,
+      "file": "scnquer.bin",
+      "offset": 0
+    },
+    {
+      "name": "Screen / work RAM",
+      "kind": "ram",
+      "start": 16384,
+      "bytes": 4096
+    }
+  ],
+  "source": "https://github.com/mamedev/mame/blob/e5a5a102889d6c62f12e39a4db3e950e4f5d6822/hash/astrocde.xml"
+}

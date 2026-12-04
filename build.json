@@ -1,0 +1,11 @@
+{
+  "host": {
+    "interpreter": null,
+    "compiler": null
+  },
+  "loader": null,
+  "secondaryDriveOffset": 308,
+  "machine": {
+    "profile": "astrocade-console"
+  }
+}

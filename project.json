@@ -1,0 +1,100 @@
+{
+  "format": "dna-ice-box-project",
+  "version": 3,
+  "project": {
+    "id": "solar-conqueror",
+    "name": "Solar Conqueror",
+    "description": "Z80 console production cartridge; assembly source remains to be added."
+  },
+  "purpose": "development",
+  "languages": [
+    "assembly"
+  ],
+  "sourceFiles": [
+    {
+      "path": "build.json",
+      "role": "metadata",
+      "format": "JSON",
+      "status": "available"
+    }
+  ],
+  "blocks": [],
+  "runtimes": [],
+  "words": [],
+  "vocabularies": [],
+  "libraries": [],
+  "graphics": [],
+  "text": [],
+  "data": [],
+  "imports": [],
+  "target": {
+    "cpu": "Z80",
+    "platform": "Bally Astrocade Console",
+    "status": "disconnected"
+  },
+  "settings": {
+    "romSize": 8192,
+    "romCount": 1,
+    "memoryMap": "project/solar-conqueror/maps/memory-map.json"
+  },
+  "terseTarget": {
+    "runtime": null,
+    "dictionary": null
+  },
+  "romSets": [
+    {
+      "id": "solarcnq",
+      "role": "reference",
+      "disassembly": [],
+      "memoryMap": "media/roms/solarcnq/memory-map.json",
+      "expectedLayout": {
+        "regions": [
+          {
+            "addressSpace": "maincpu",
+            "start": 8192,
+            "size": 8192,
+            "flags": "0",
+            "chips": [
+              {
+                "file": "scnquer.bin",
+                "offset": 0,
+                "size": 8192,
+                "crc32": "d15ce025",
+                "sha1": "3185285687a1b4f643329bea94cba398e1b3ed4b",
+                "dumpStatus": "dumped"
+              }
+            ],
+            "mirrors": []
+          }
+        ]
+      }
+    }
+  ],
+  "referenceCatalog": {
+    "mameId": "solarcnq",
+    "parent": null,
+    "family": "solarcnq",
+    "title": "Solar Conqueror",
+    "year": 1983,
+    "manufacturer": "Action Graphics / Astrocade",
+    "platform": "Bally Astrocade Console",
+    "cpu": "Z80",
+    "source": {
+      "repository": "mamedev/mame",
+      "commit": "e5a5a102889d6c62f12e39a4db3e950e4f5d6822",
+      "driver": "hash/astrocde.xml",
+      "url": "https://github.com/mamedev/mame/blob/e5a5a102889d6c62f12e39a4db3e950e4f5d6822/hash/astrocde.xml"
+    },
+    "dumpedChipBytes": 8192,
+    "expectedChipBytes": 8192,
+    "allocatedRegionBytes": 8192,
+    "folder": "solar-conqueror",
+    "purpose": "development",
+    "description": "Solar Conqueror; editable Z80 reference project."
+  },
+  "notes": "Production cartridge is included and hash-verified. Add verified assembly source or develop mapped disassembly before building.",
+  "workspace": {
+    "mode": "dev"
+  },
+  "buildFile": "build.json"
+}
