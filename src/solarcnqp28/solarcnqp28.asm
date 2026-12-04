@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3702
 ; Original   : solarcnqp28.bin — SHA-1 90900ec2c1fb9d476db22fd479400a6315230f9f
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0024
+; Revision   : v20261204-0025
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -113,7 +113,7 @@ CONFIGURE_GAME_PARAMETERS:
 INIT_INTERRUPTS:
         DI
         LD      A,$1A
-        OUT     ($0D),A
+        OUT     (INFBK),A
         LD      A,$20
         LD      I,A
         JP      NATIVE_21DD
@@ -184,7 +184,7 @@ IRQ_SAVE_CONTEXT:
 NATIVE_20B1:
         LD      A,($4F1F)
         OR      $00
-        OUT     ($09),A
+        OUT     (HORCB),A
         LD      A,($4F36)
         RRA
         JP      NC,NATIVE_2139
@@ -262,7 +262,7 @@ NATIVE_216C:
 NATIVE_2172:
         CALL    $3696
         LD      A,($4F1F)
-        OUT     ($09),A
+        OUT     (HORCB),A
         JP      $0200
 
 ;*******************************************************************************
@@ -275,13 +275,13 @@ GAME_PALETTES:
 NATIVE_2185:
         LD      HL,$4F10
         LD      A,(HL)
-        OUT     ($03),A
+        OUT     (COL3R),A
         INC     HL
         LD      A,(HL)
-        OUT     ($01),A
+        OUT     (COL1R),A
         INC     HL
         LD      A,(HL)
-        OUT     ($00),A
+        OUT     (COL0R),A
         RET
 
 NATIVE_2194:
@@ -289,7 +289,7 @@ NATIVE_2194:
         BIT     1,A
         RET     Z
         LD      A,($4F10)
-        OUT     ($04),A
+        OUT     (COL0L),A
         RET
 
 NATIVE_21A0:
@@ -339,13 +339,11 @@ VIDEO_VALUES:
 
 NATIVE_21DD:
         LD      A,($4F25)
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $4F1F
         LD      (HL),$00
         LD      A,($4F25)
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $4F31
         LD      (HL),$00
         LD      HL,$4F36
@@ -355,8 +353,7 @@ NATIVE_21DD:
 ; Original BIOS macro commands and inline operands.
 ;*******************************************************************************
 INITIALIZE_GAME_DISPLAY_UPI:
-        RST     $38
-        DB      INTPC
+        SYSTEM  INTPC
         DB      SETOUT+1,$B0,$A4,$C8
         DB      COLSET+1,$B8,$22
         DB      RCALL+1,$E7,$28
@@ -391,8 +388,8 @@ SERVICE_FOREGROUND_INPUT:
         EI      
         RST     $38
         DB      SENTRY+1,$B8,$22
-        RST     $38
-        DB      DOIT+1,$4F,$26
+        SYSSUK  DOIT
+        DW      SECONDARY_DOIT_TABLE
         CALL    $3693
         CALL    $324C
         JR      $226F
@@ -418,8 +415,8 @@ GAME_FOREGROUND_LOOP:
         CALL    $30C0
         RST     $38
         DB      SENTRY+1,$B8,$22
-        RST     $38
-        DB      DOIT+1,$EA,$25
+        SYSSUK  DOIT
+        DW      GAME_DOIT_TABLE
         CALL    $2BED
         CALL    $3693
         CALL    $2980
@@ -574,7 +571,7 @@ NATIVE_23E9:
         LD      IX,$4EC3
         BIT     7,(IX+$00)
         JP      NZ,NATIVE_255F
-        LD      HL,$4F41
+        LD      HL,RAM_SOUND_EVENTS_MIDDLE
         SET     1,(HL)
         RST     $08
         LD      D,A
@@ -583,8 +580,7 @@ NATIVE_23E9:
         LD      A,$09
         JR      NC,NATIVE_2415
         LD      A,D
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      TRACKER_DIRECTION_INDEX
         SET     4,D
 
@@ -762,7 +758,7 @@ NATIVE_2517:
 NATIVE_2520:
         DEC     (IX+$01)
         CALL    UPDATE_PLAYER_MOVEMENT
-        LD      HL,$4F40
+        LD      HL,RAM_SOUND_EVENTS_LOW
         SET     4,(HL)
         CALL    NATIVE_2A52
         CALL    NATIVE_254D
@@ -838,8 +834,7 @@ NATIVE_2592:
 
 OBJECT_INDEX_DISPATCH:
         RST     $08
-        RST     $38
-        DB      INDEXW+1
+        SYSSUK  INDEXW
         DW      OBJECT_DISPATCH_TABLE
         EX      DE,HL
         JP      (HL)
@@ -863,8 +858,7 @@ NATIVE_25AE:
         AND     A
         JP      Z,NATIVE_255F
         LD      A,($4F11)
-        RST     $38
-        DB      INDEXW+1
+        SYSSUK  INDEXW
         DW      $25E2
         RST     $38
         DB      RANGED+1,$00
@@ -874,7 +868,7 @@ NATIVE_25AE:
         LD      (IX+$05),A
         LD      (IX+$03),$93
         LD      (IX+$00),$80
-        LD      HL,$4F40
+        LD      HL,RAM_SOUND_EVENTS_LOW
         SET     3,(HL)
         RET
 
@@ -889,41 +883,43 @@ DIRECTION_MASKS:
 ; BIOS event dispatch records.
 ;*******************************************************************************
 
+; Event byte: bits 5-0 = SENTRY event, $40 = native call, $80 = macro call.
+; No high bits = native jump. ENDx ($C0) terminates the table.
 GAME_DOIT_TABLE:
-        DB      $54
-        DW      $2F97
-        DB      $55
-        DW      $2624
-        DB      $56
-        DW      $2F9B
-        DB      $57
-        DW      $2628
-        DB      $58
-        DW      $2F9F
-        DB      $59
-        DW      $262C
-        DB      $5A
-        DW      $2FA3
-        DB      $5B
-        DW      $2630
-        DB      $4F
-        DW      $2EBA
-        DB      $50
-        DW      $2E9D
-        DB      $51
-        DW      $261E
-        DB      $41
-        DW      $2649
-        DB      $06
-        DW      $2289
-        DB      $42
+        DB      $54             ; Player 1 trigger changed
+        DW      PLAYER_1_TRIGGER
+        DB      $55             ; Player 1 joystick changed
+        DW      PLAYER_1_JOYSTICK
+        DB      $56             ; Player 2 trigger changed
+        DW      PLAYER_2_TRIGGER
+        DB      $57             ; Player 2 joystick changed
+        DW      PLAYER_2_JOYSTICK
+        DB      $58             ; Player 3 trigger changed
+        DW      PLAYER_3_TRIGGER
+        DB      $59             ; Player 3 joystick changed
+        DW      PLAYER_3_JOYSTICK
+        DB      $5A             ; Player 4 trigger changed
+        DW      PLAYER_4_TRIGGER
+        DB      $5B             ; Player 4 joystick changed
+        DW      PLAYER_4_JOYSTICK
+        DB      $4F             ; Semaphore 6 changed
+        DW      UPDATE_RANDOMIZED_PLAYER_STATE
+        DB      $50             ; Semaphore 7 changed
+        DW      DISPLAY_SCORE_VALUE
+        DB      $51             ; Seconds timer expired
+        DW      SERVICE_ALL_COUNTERS
+        DB      $41             ; Counter 0 expired
+        DW      SET_PENDING_GAME_FLAG
+        DB      $06             ; Counter 5 expired (jump)
+        DW      GAME_FOREGROUND_LOOP
+        DB      $42             ; Counter 1 expired
         DW      EVENT_CLEAR_B
-        DB      $43
-        DW      $2AC1
-        DB      $0E
-        DW      $21DD
-        DB      $04
-        DW      $21DD
+        DB      $43             ; Counter 2 expired
+        DW      NATIVE_2AC1
+        DB      $0E             ; Semaphore 5 changed (jump)
+        DW      NATIVE_21DD
+        DB      $04             ; Counter 3 expired (jump)
+        DW      NATIVE_21DD
         DB      ENDx
 
 ;*******************************************************************************
@@ -940,12 +936,16 @@ SERVICE_ALL_COUNTERS:
 ;*******************************************************************************
 
 SELECT_PLAYER_DIRECTION:
+PLAYER_1_JOYSTICK:
         LD      E,$01
         JR      $2632
+PLAYER_2_JOYSTICK:
         LD      E,$02
         JR      $2632
+PLAYER_3_JOYSTICK:
         LD      E,$03
         JR      $2632
+PLAYER_4_JOYSTICK:
         LD      E,$04
         LD      A,($4F25)
         CP      E
@@ -975,8 +975,12 @@ SET_PENDING_GAME_FLAG:
 ;*******************************************************************************
 ; Two event/destination records and terminator.
 ;*******************************************************************************
-EVENT_DISPATCH_RECORDS:
-        DB      $01,$89,$22,$51,$56,$26,$C0
+SECONDARY_DOIT_TABLE:
+        DB      $01             ; Counter 0 expired (jump)
+        DW      GAME_FOREGROUND_LOOP
+        DB      $51             ; Seconds timer expired
+        DW      SERVICE_SELECTED_COUNTERS
+        DB      ENDx
 
 ;*******************************************************************************
 ; Decrement selected BIOS counters.
@@ -1057,8 +1061,7 @@ NATIVE_269A:
 NATIVE_269B:
         RST     $08
         JR      Z,NATIVE_269B
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $26F5
         EX      DE,HL
         LD      DE,$0028
@@ -1141,7 +1144,7 @@ NATIVE_26F9:
         LD      A,(IX+$01)
         AND     A
         JP      Z,NATIVE_255F
-        LD      HL,$4F42
+        LD      HL,RAM_SOUND_EVENTS_HIGH
         SET     4,(HL)
         RST     $38
         DB      RANGED+1,$00
@@ -1235,8 +1238,7 @@ NATIVE_27A0:
         LD      A,D
         RRA     
         RRA     
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $286B
         BIT     4,B
         JR      Z,NATIVE_27AD
@@ -1302,7 +1304,7 @@ NATIVE_2806:
 
 NATIVE_2813:
         CALL    NATIVE_2B97
-        LD      HL,$4F41
+        LD      HL,RAM_SOUND_EVENTS_MIDDLE
         SET     4,(HL)
         CALL    NATIVE_2A52
         CALL    NATIVE_2832
@@ -1318,8 +1320,7 @@ NATIVE_2832:
         RRA     
         RRA     
         AND     $03
-        RST     $38
-        DB      INDEXW+1
+        SYSSUK  INDEXW
         DW      $2863
 
 NATIVE_283D:
@@ -1334,8 +1335,7 @@ NATIVE_2846:
         RRA     
         RRA     
         AND     $03
-        RST     $38
-        DB      INDEXW+1
+        SYSSUK  INDEXW
         DW      $285B
         JR      NATIVE_283D
 
@@ -1415,7 +1415,7 @@ PLAYER_DISPLAY_MACRO:
         DW      $2E60
         DB      SETB+1
         DB      $01
-        DW      $4F42
+        DW      RAM_SOUND_EVENTS_HIGH
         DB      RCALL+1
         DW      $2923
         DB      RCALL+1
@@ -1427,7 +1427,7 @@ PLAYER_DISPLAY_MACRO:
         DW      $2E60
         DB      SETB+1
         DB      $01
-        DW      $4F41
+        DW      RAM_SOUND_EVENTS_MIDDLE
         DB      RCALL+1
         DW      $2927
         DB      RCALL+1
@@ -1475,14 +1475,12 @@ PLAYER_DISPLAY_HELPERS:
         AND     A
         RET     NZ
         DJNZ    $28FC
-        RST     $38
-        DB      QUIT
+        SYSTEM  QUIT
         LD      C,$48
         LD      DE,$1948
         LD      A,($4F25)
         OR      $30
-        RST     $38
-        DB      CHRDIS
+        SYSTEM  CHRDIS
         RET     
         LD      D,$60
         JR      $2929
@@ -1534,7 +1532,7 @@ NATIVE_2957:
         LD      A,($4F0D)
         BIT     5,A
         JP      NZ,NATIVE_255F
-        LD      HL,$4F42
+        LD      HL,RAM_SOUND_EVENTS_HIGH
         SET     2,(HL)
         LD      (IX+$04),$2E
         LD      (IX+$02),$8C
@@ -1613,7 +1611,7 @@ UPDATE_SECONDARY_TRACKED_OBJECT:
         LD      (IX+$00),$00
         SET     7,(IX+$06)
         RET     
-        LD      HL,$4F42
+        LD      HL,RAM_SOUND_EVENTS_HIGH
         SET     3,(HL)
         CALL    $2A52
         CALL    $2A5D
@@ -1663,8 +1661,7 @@ NATIVE_2A6E:
         RRCA    
         RRCA    
         AND     $1F
-        RST     $38
-        DB      INDEXB
+        SYSTEM  INDEXB
         LD      E,A
         LD      A,($4F11)
         INC     A
@@ -1742,7 +1739,7 @@ NATIVE_2AF7:
         RET     NC
         CALL    NATIVE_2FF7
         RET     NZ
-        LD      HL,$4F40
+        LD      HL,RAM_SOUND_EVENTS_LOW
         SET     6,(HL)
         LD      A,(IY+$02)
         SUB     $04
@@ -2087,8 +2084,7 @@ NATIVE_2D10:
         LD      A,(IX+$01)
         AND     $0F
         JR      Z,NATIVE_2D25
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $2D9E
         LD      (IX+$06),A
 
@@ -2101,8 +2097,7 @@ NATIVE_2D25:
         BIT     4,(IX+$00)
         JR      Z,NATIVE_2D45
         PUSH    DE
-        RST     $38
-        DB      INDEXW+1
+        SYSSUK  INDEXW
         DW      $2D8F
         POP     HL
         ADD     HL,DE
@@ -2147,7 +2142,7 @@ NATIVE_2D71:
         RET     NZ
         SET     4,(IX+$00)
         LD      (IX+$06),$08
-        LD      HL,$4F40
+        LD      HL,RAM_SOUND_EVENTS_LOW
         SET     2,(HL)
         POP     HL
         RET     
@@ -2213,7 +2208,7 @@ NATIVE_2DE1:
         RRA
         JR      C,NATIVE_2E29
         RRA
-        LD      DE,$4F40
+        LD      DE,RAM_SOUND_EVENTS_LOW
         JR      C,NATIVE_2E1B
         RRA
         JR      C,NATIVE_2E32
@@ -2225,7 +2220,7 @@ NATIVE_2DE1:
 NATIVE_2DFA:
         LD      ($4F1F),A
         LD      A,$20
-        OUT     ($0C),A
+        OUT     (MAGIC),A
         LD      HL,$0168
         LD      DE,$3860
         LD      C,$13
@@ -2365,8 +2360,7 @@ DISPLAY_SCORE_VALUE:
         LD      DE,$0148
         LD      IX,$020D
         DI      
-        RST     $38
-        DB      DISNUM
+        SYSTEM  DISNUM
         RET     
 
 NATIVE_2EAF:
@@ -2381,8 +2375,7 @@ NATIVE_2EB2:
 
 UPDATE_RANDOMIZED_PLAYER_STATE:
         LD      A,($4F25)
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $4F1F
         RST     $38
         DB      RANGED+1,$00
@@ -2400,26 +2393,23 @@ BUILD_RANDOM_STATE_MASK:
         AND     (HL)
         JR      NZ,$2EC1
         LD      A,($4F11)
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $2F06
-        OUT     ($01),A
+        OUT     (COL1R),A
         CALL    $2F1E
         CALL    $286F
         CALL    $2874
         LD      A,($4F11)
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $2F0E
         LD      ($4EE7),A
         LD      A,($4F11)
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $2F16
         LD      ($4EF9),A
         XOR     A
         LD      ($4F0D),A
-        CALL    $255D
+        CALL    EVENT_CLEAR_B
         JP      $2B82
 
 ;*******************************************************************************
@@ -2433,15 +2423,14 @@ PLAYER_STATE_LOOKUP:
 NATIVE_2F1E:
         DI
         LD      A,$04
-        OUT     ($19),A
+        OUT     (XPAND),A
         LD      A,$28
-        OUT     ($0C),A
+        OUT     (MAGIC),A
         LD      A,($4F11)
         RLCA
         RLCA
         RLCA
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $2F57
         PUSH    HL
         LD      HL,$0756
@@ -2487,16 +2476,51 @@ MOVEMENT_LOOKUP_TABLE:
         DB      $04,$04,$04,$03,$03,$03,$02,$01
         DB      $04,$04,$03,$03,$02,$02,$01,$01
         DB      $03,$03,$03,$02,$02,$01,$01,$01
-        DB      $1E,$01,$18,$0A,$1E,$02,$18,$06
-        DB      $1E,$03,$18,$02,$1E,$04,$3A,$25
-        DB      $4F,$BB,$C0,$CB,$60,$C8,$3A,$0D
-        DB      $4F,$CB,$67,$C0,$FD,$21,$60,$4E
-        DB      $FD,$CB,$00,$66,$C0,$CD,$F7,$2F
-        DB      $C0,$FD,$CB,$00,$6E,$C0,$21,$42
-        DB      $4F,$CB,$CE,$FD,$7E,$06,$F6,$80
-        DB      $DD,$77,$00,$E6,$07,$FF,$5B,$E7
-        DB      $2F,$7B,$FD,$86,$03,$DD,$77,$01
-        DB      $7A,$FD,$86,$05,$DD,$77,$02,$C9
+
+PLAYER_1_TRIGGER:
+        LD      E,$01
+        JR      CHECK_TRIGGER_PLAYER
+PLAYER_2_TRIGGER:
+        LD      E,$02
+        JR      CHECK_TRIGGER_PLAYER
+PLAYER_3_TRIGGER:
+        LD      E,$03
+        JR      CHECK_TRIGGER_PLAYER
+PLAYER_4_TRIGGER:
+        LD      E,$04
+
+CHECK_TRIGGER_PLAYER:
+        LD      A,($4F25)
+        CP      E
+        RET     NZ
+        BIT     4,B
+        RET     Z
+        LD      A,($4F0D)
+        BIT     4,A
+        RET     NZ
+        LD      IY,$4E60
+        BIT     4,(IY+$00)
+        RET     NZ
+        CALL    $2FF7
+        RET     NZ
+        BIT     5,(IY+$00)
+        RET     NZ
+        LD      HL,RAM_SOUND_EVENTS_HIGH
+        SET     1,(HL)
+        LD      A,(IY+$06)
+        OR      $80
+        LD      (IX+$00),A
+        AND     $07
+        SYSSUK  INDEXW
+        DW      $2FE7
+        LD      A,E
+        ADD     A,(IY+$03)
+        LD      (IX+$01),A
+        LD      A,D
+        ADD     A,(IY+$05)
+        LD      (IX+$02),A
+        RET
+
         DB      $03,$FC,$0A,$FC,$0A,$03,$0A,$0A
         DB      $03,$0A,$FD,$0A,$FC,$03,$FC,$FC
 
@@ -2622,10 +2646,10 @@ NATIVE_3084:
         XOR     $70
         LD      (HL),A
         PUSH    HL
-        IN      A,($08)
+        IN      A,(INTST)
         CALL    $30AC
         POP     HL
-        IN      A,($08)
+        IN      A,(INTST)
         AND     A
         RET     Z
         PUSH    HL
@@ -2646,7 +2670,7 @@ OBJECT_SET_MAGIC_POINTER:
 NATIVE_30B4:
         INC     HL
         LD      A,(HL)
-        OUT     ($0C),A
+        OUT     (MAGIC),A
         INC     HL
         LD      E,(HL)
         INC     HL
@@ -2695,7 +2719,7 @@ NATIVE_30D3:
         CP      $02
         JR      NC,NATIVE_310A
         SET     5,(HL)
-        LD      HL,$4F41
+        LD      HL,RAM_SOUND_EVENTS_MIDDLE
         SET     3,(HL)
         CALL    NATIVE_286F
 
@@ -2771,30 +2795,27 @@ OBJECT_COMPARE_COORDINATES:
 
 NATIVE_3184:
         LD      A,$F4
-        OUT     ($01),A
+        OUT     (COL1R),A
         CALL    NATIVE_2F1E
         LD      A,$08
         LD      ($4F12),A
         LD      A,($4F25)
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $4F1F
         LD      A,($4F10)
         LD      (HL),A
         LD      A,($4F25)
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $4F31
         INC     (HL)
         PUSH    AF
-        RST     $38
-        DB      INDEXW+1
+        SYSSUK  INDEXW
         DW      $3212
         LD      B,D
         LD      C,E
         CALL    NATIVE_2E8A
         POP     AF
-        LD      HL,$4F40
+        LD      HL,RAM_SOUND_EVENTS_LOW
         CP      $03
         JR      NZ,NATIVE_31CC
         INC     HL
@@ -2830,11 +2851,9 @@ NATIVE_31DC:
         DB      STRDIS+1,$24,$2C,$68
         DW      $3234
         LD      A,($4F25)
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $4F31
-        RST     $38
-        DB      INDEXW+1
+        SYSSUK  INDEXW
         DW      $3212
         LD      DE,$3C34
         LD      BC,$8368
@@ -3119,10 +3138,10 @@ REFRESH_RECORD_FLAGS:
         XOR     $70
         LD      (HL),A
         PUSH    HL
-        IN      A,($08)
+        IN      A,(INTST)
         CALL    $33BB
         POP     HL
-        IN      A,($08)
+        IN      A,(INTST)
         AND     A
         RET     Z
         SET     3,(HL)
@@ -3141,7 +3160,7 @@ COPY_PATTERN_ROWS:
 NATIVE_33C3:
         INC     HL
         LD      A,(HL)
-        OUT     ($0C),A
+        OUT     (MAGIC),A
         INC     HL
         LD      E,(HL)
         INC     HL
@@ -3197,8 +3216,7 @@ CALCULATE_RELATIVE_OBJECT:
         RRA     
         RRA     
         AND     $03
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $348C
         LD      B,A
         LD      IY,$4E60
@@ -3321,11 +3339,11 @@ NATIVE_3497:
         LD      A,(HL)
         XOR     $81
         LD      (HL),A
-        IN      A,($08)
+        IN      A,(INTST)
         PUSH    HL
         CALL    NATIVE_34B2
         POP     HL
-        IN      A,($08)
+        IN      A,(INTST)
         AND     A
         RET     Z
         SET     6,(HL)
@@ -3366,7 +3384,7 @@ NATIVE_34DE:
         EX      AF,AF'
         INC     HL
         LD      A,(HL)
-        OUT     ($0C),A
+        OUT     (MAGIC),A
         INC     HL
         LD      A,(HL)
         INC     HL

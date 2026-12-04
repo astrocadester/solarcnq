@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3EA5
 ; Original   : scnquer.bin — SHA-1 3185285687a1b4f643329bea94cba398e1b3ed4b
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0024
+; Revision   : v20261204-0025
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -118,26 +118,22 @@ CONFIGURE_GAME_PARAMETERS:
         PUSH    HL
         LD      E,$00
         LD      HL,$2B14
-        RST     $38
-        DB      STRDIS
+        SYSTEM  STRDIS
         LD      E,$38
         EX      AF,AF'
-        RST     $38
-        DB      CHRDIS
+        SYSTEM  CHRDIS
         INC     A
         EX      AF,AF'
         LD      B,$01
         POP     HL
         PUSH    HL
         LD      E,$58
-        RST     $38
-        DB      GETNUM
+        SYSTEM  GETNUM
         LD      A,(HL)
         AND     A
         JR      NZ,$208F
         LD      E,$58
-        RST     $38
-        DB      DISNUM
+        SYSTEM  DISNUM
         JR      $2081
         DEC     (HL)
         POP     HL
@@ -177,9 +173,9 @@ TEXT_GAME_TITLE:
 
 SET_VIDEO_TIMING_A:
         LD      A,$1A
-        OUT     ($0D),A
+        OUT     (INFBK),A
         LD      A,$B6
-        OUT     ($0F),A
+        OUT     (INLIN),A
         RET
 
 ;*******************************************************************************
@@ -188,9 +184,9 @@ SET_VIDEO_TIMING_A:
 
 SET_VIDEO_TIMING_B:
         LD      A,$1C
-        OUT     ($0D),A
+        OUT     (INFBK),A
         LD      A,$90
-        OUT     ($0F),A
+        OUT     (INLIN),A
         RET
 
 ;*******************************************************************************
@@ -199,9 +195,9 @@ SET_VIDEO_TIMING_B:
 
 SET_VIDEO_TIMING_C:
         LD      A,$1E
-        OUT     ($0D),A
+        OUT     (INFBK),A
         LD      A,$C8
-        OUT     ($0F),A
+        OUT     (INLIN),A
         RET
 
 ;*******************************************************************************
@@ -251,7 +247,7 @@ IRQ_MAIN:
         PUSH    DE
         PUSH    HL
         LD      A,$80
-        OUT     ($09),A
+        OUT     (HORCB),A
         CALL    SET_VIDEO_TIMING_C
         EI
         CALL    FRAME_SERVICE
@@ -266,7 +262,7 @@ IRQ_SECONDARY:
         PUSH    HL
         PUSH    BC
         LD      A,$AC
-        OUT     ($09),A
+        OUT     (HORCB),A
         CALL    UPDATE_COLOR_IF_ENABLED
         CALL    SET_VIDEO_TIMING_B
         POP     BC
@@ -284,7 +280,7 @@ UPDATE_COLOR_IF_ENABLED:
         BIT     1,A
         RET     Z
         LD      A,($4F10)
-        OUT     ($04),A
+        OUT     (COL0L),A
         RET
 
 ;*******************************************************************************
@@ -315,11 +311,11 @@ CHECK_VIDEO_THRESHOLD:
         LD      A,$08
 
 UPDATE_VIDEO_CONTROL:
-        OUT     ($19),A
+        OUT     (XPAND),A
         LD      A,(DE)
         AND     $03
         OR      $28
-        OUT     ($0C),A
+        OUT     (MAGIC),A
         EX      DE,HL
         LD      A,(HL)
         INC     (HL)
@@ -421,16 +417,14 @@ FRAME_SOUND_TICK:
 
 GAME_ENTRY:
         RST     $18
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $4F3B
         LD      A,(HL)
         AND     A
         JP      NZ,UPDATE_SELECTED_PLAYER_VALUE
         EX      DE,HL
         RST     $18
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $4F2A
         INC     A
         DAA
@@ -450,8 +444,7 @@ STORE_LIMITED_VALUE:
 ;*******************************************************************************
 
 INITIALIZE_GAME_DISPLAY_UPI:
-        RST     $38
-        DB      INTPC
+        SYSTEM  INTPC
         DB      SETOUT+1
         DB      $B0,$00,$08
         DB      COLSET+1
@@ -480,7 +473,7 @@ INITIALIZE_GAME_DISPLAY_UPI:
         DB      RCALL+1
         DW      $30E2
         DB      SETB+1,$01
-        DW      $4F42
+        DW      RAM_SOUND_EVENTS_HIGH
         DB      COLSET+1
         DW      $2591
         DB      DISNUM+1,$00,$4A,$4E,$81
@@ -496,18 +489,17 @@ SERVICE_GAME_FOREGROUND:
         RST     $10
         LD      DE,$4A84
         LD      BC,$826C
-        RST     $38
-        DB      DISNUM
+        SYSTEM  DISNUM
         LD      A,$A2
-        OUT     ($00),A
+        OUT     (COL0R),A
         LD      A,$D1
-        OUT     ($01),A
+        OUT     (COL1R),A
         CALL    $27F8
         EI      
         RST     $38
         DB      SENTRY+1,$40,$23
-        RST     $38
-        DB      DOIT+1,$81,$26
+        SYSSUK  DOIT
+        DW      SECONDARY_DOIT_TABLE
         CALL    $22DB
         CALL    $3E39
         CALL    $355E
@@ -540,8 +532,7 @@ TEXT_PLAYER_SYSTEM_SPACED:
 
 UPDATE_SELECTED_PLAYER_VALUE:
         RST     $18
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $4F2A
         LD      ($4F2A),A
 
@@ -550,8 +541,7 @@ UPDATE_SELECTED_PLAYER_VALUE:
 ;*******************************************************************************
 
 GAME_EVENT_LOOP:
-        RST     $38
-        DB      MCALL+1
+        SYSSUK  MCALL
         DW      $2A3D
         LD      A,$01
         CALL    RESET_PLAYER_OBJECT
@@ -560,12 +550,10 @@ FOREGROUND_GAME_LOOP:
         EI
         CALL    CHECK_TRIGGER_WAIT_FLAG
         CALL    $335F
-        RST     $38
-        DB      SENTRY+1
+        SYSSUK  SENTRY
         DW      $2340
-        RST     $38
-        DB      DOIT+1
-        DW      $2599
+        SYSSUK  DOIT
+        DW      GAME_DOIT_TABLE
         CALL    CHECK_PLAYER_OBJECT_STATE
         CALL    $3E39
         CALL    UPDATE_SECONDARY_OBJECT_PAIR
@@ -678,12 +666,11 @@ DEACTIVATE_TRACKER:
         RET
 
 SIGNAL_TRACKER_EVENT:
-        LD      HL,$4F41
+        LD      HL,RAM_SOUND_EVENTS_MIDDLE
         SET     2,(HL)
         LD      A,B
         AND     $03
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $245F
         LD      B,$00
         LD      C,A
@@ -702,8 +689,7 @@ SIGNAL_TRACKER_EVENT:
 READ_OBJECT_DIRECTION:
         LD      A,B
         AND     $03
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $244F
         LD      E,A
         LD      D,$00
@@ -712,8 +698,7 @@ READ_OBJECT_DIRECTION:
 GET_TRACKER_PATTERN:
         LD      A,(IX+$00)
         AND     $03
-        RST     $38
-        DB      INDEXW+1
+        SYSSUK  INDEXW
         DW      $2457
         LD      H,D
         LD      L,E
@@ -728,8 +713,7 @@ GET_TRACKER_PATTERN:
 READ_OBJECT_PATTERN_POINTER:
         LD      A,(IX+$00)
         AND     $03
-        RST     $38
-        DB      INDEXW+1
+        SYSSUK  INDEXW
         DW      $2447
         JR      $2433
 
@@ -900,7 +884,7 @@ SIGNAL_TRACKED_OBJECT_EVENT:
         LD      B,$10
         CALL    $29EF
         CALL    READ_SELECTION_NIBBLE
-        LD      HL,$4F40
+        LD      HL,RAM_SOUND_EVENTS_LOW
         SET     4,(HL)
         CALL    $2C4C
         CALL    $2580
@@ -944,45 +928,47 @@ GAME_PALETTES:
 ; UPI event dispatch records: event/dispatch byte and destination word.
 ;*******************************************************************************
 
+; Event byte: bits 5-0 = SENTRY event, $40 = native call, $80 = macro call.
+; No high bits = native jump. ENDx ($C0) terminates the table.
 GAME_DOIT_TABLE:
-        DB      $54
-        DW      $3232
-        DB      $55
-        DW      $25E8
-        DB      $56
-        DW      $3236
-        DB      $57
-        DW      $25EC
-        DB      $58
-        DW      $323A
-        DB      $59
-        DW      $25F0
-        DB      $5A
-        DW      $323E
-        DB      $5B
-        DW      $25F4
-        DB      $4E
-        DW      $3160
-        DB      $51
-        DW      $25D3
-        DB      $48
-        DW      $2CB1
-        DB      $47
-        DW      $2CA8
-        DB      $06
-        DW      $2608
-        DB      $45
-        DW      $268F
-        DB      $44
-        DW      $2657
-        DB      $43
-        DW      $2A10
-        DB      $0F
-        DW      $2245
-        DB      $50
-        DW      $2657
-        DB      $42
-        DW      $2671
+        DB      $54             ; Player 1 trigger changed
+        DW      PLAYER_1_TRIGGER
+        DB      $55             ; Player 1 joystick changed
+        DW      SELECT_DIRECTION_1
+        DB      $56             ; Player 2 trigger changed
+        DW      PLAYER_2_TRIGGER
+        DB      $57             ; Player 2 joystick changed
+        DW      SELECT_DIRECTION_2
+        DB      $58             ; Player 3 trigger changed
+        DW      PLAYER_3_TRIGGER
+        DB      $59             ; Player 3 joystick changed
+        DW      SELECT_DIRECTION_3
+        DB      $5A             ; Player 4 trigger changed
+        DW      PLAYER_4_TRIGGER
+        DB      $5B             ; Player 4 joystick changed
+        DW      SELECT_DIRECTION_4
+        DB      $4E             ; Semaphore 5 changed
+        DW      INITIALIZE_PLAYER_STATE
+        DB      $51             ; Seconds timer expired
+        DW      SERVICE_DISPLAY_COUNTDOWN
+        DB      $48             ; Counter 7 expired
+        DW      LOAD_INTERCEPT_RECORD
+        DB      $47             ; Counter 6 expired
+        DW      CHECK_OBJECT_INTERACTION
+        DB      $06             ; Counter 5 expired (jump)
+        DW      CHECK_PLAYER_END
+        DB      $45             ; Counter 4 expired
+        DW      CLEAR_OBJECT_FLAGS_B
+        DB      $44             ; Counter 3 expired
+        DW      UPDATE_GAME_STATE_FLAGS
+        DB      $43             ; Counter 2 expired
+        DW      UPDATE_PENDING_FLAGS
+        DB      $0F             ; Semaphore 6 changed (jump)
+        DW      GAME_ENTRY
+        DB      $50             ; Semaphore 7 changed
+        DW      UPDATE_GAME_STATE_FLAGS
+        DB      $42             ; Counter 1 expired
+        DW      ADVANCE_GAME_STATE
         DB      ENDx
 
 ;*******************************************************************************
@@ -1037,8 +1023,7 @@ CHECK_PLAYER_END:
         CALL    $3146
         AND     A
         JR      NZ,ADVANCE_PLAYER
-        RST     $38
-        DB      INTPC
+        SYSTEM  INTPC
         DB      RCALL+1
         DW      $2A78
         DB      RCALL+1
@@ -1053,8 +1038,7 @@ CHECK_PLAYER_END:
         RST     $18
         OR      $30
         LD      E,$68
-        RST     $38
-        DB      CHRDIS
+        SYSTEM  CHRDIS
         RST     $38
         DB      PAWS+1,$00
 
@@ -1079,7 +1063,7 @@ ADVANCE_PLAYER_LOOP:
 CHECK_NEXT_PLAYER:
         CALL    $3146
         AND     A
-        JP      NZ,$2245
+        JP      NZ,GAME_ENTRY
         DJNZ    ADVANCE_PLAYER_LOOP
         JP      SET_DISPLAY_PORT_07
 
@@ -1103,6 +1087,8 @@ UPDATE_GAME_STATE_FLAGS:
         LD      HL,$4FDE
         SET     6,(HL)
         RET
+
+ADVANCE_GAME_STATE:
         LD      A,($4F1E)
         BIT     6,A
         RET     NZ
@@ -1111,15 +1097,20 @@ UPDATE_GAME_STATE_FLAGS:
         LD      A,$15
         LD      ($4FD6),A
         RET
-        EX      AF,AF'
-        INC     C
-
 ;*******************************************************************************
-; Remaining original event-table bytes.
+; Secondary BIOS DOIT event dispatch table.
+; Event byte: bits 5-0 = SENTRY event, $40 = native call, $80 = macro call.
+; No high bits = native jump. ENDx ($C0) terminates the table.
 ;*******************************************************************************
 
-EVENT_TABLE_TAIL:
-        DB      $23,$10,$0C,$23,$51,$8B,$26,$C0
+SECONDARY_DOIT_TABLE:
+        DB      $08             ; Counter 7 expired (jump)
+        DW      UPDATE_SELECTED_PLAYER_VALUE
+        DB      $10             ; Semaphore 7 changed (jump)
+        DW      UPDATE_SELECTED_PLAYER_VALUE
+        DB      $51             ; Seconds timer expired
+        DW      SERVICE_COUNTER_7
+        DB      ENDx
 
 ;*******************************************************************************
 ; Decrement counter 7.
@@ -1175,8 +1166,7 @@ CHECK_PLAYER_ACTIVE:
 OBJECT_INDEX_DISPATCH:
         CALL    $26F7
         RST     $08
-        RST     $38
-        DB      INDEXW+1
+        SYSSUK  INDEXW
         DW      $26DD
         EX      DE,HL
         JP      (HL)
@@ -1227,7 +1217,7 @@ OBJECT_INIT_SLOT:
         LD      IX,$4E9A
         BIT     7,(IX+$00)
         JP      NZ,CHECK_PLAYER_ACTIVE
-        LD      HL,$4F41
+        LD      HL,RAM_SOUND_EVENTS_MIDDLE
         SET     1,(HL)
         RST     $08
         LD      D,A
@@ -1294,7 +1284,7 @@ OBJECT_ALLOCATE_SLOT:
         DEC     (HL)
         LD      (IX+$02),$93
         LD      (IX+$00),$80
-        LD      HL,$4F40
+        LD      HL,RAM_SOUND_EVENTS_LOW
         SET     3,(HL)
         RET
 
@@ -1447,7 +1437,7 @@ OBJECT_ALLOCATE_SECOND_SLOT:
         RET     NC
         LD      (IX+$04),B
         DEC     (HL)
-        LD      HL,$4F42
+        LD      HL,RAM_SOUND_EVENTS_HIGH
         SET     4,(HL)
         LD      (IX+$02),$93
         LD      (IX+$00),$80
@@ -1567,8 +1557,7 @@ DIVIDE_DELTA_LOOP:
         LD      (IX+$00),A
         LD      B,A
         LD      A,H
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $29CA
         LD      L,A
         LD      H,$00
@@ -1660,8 +1649,7 @@ SELECT_SECONDARY_PATTERN_INDEX:
         RRA
         RRA
         AND     $03
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $2995
         LD      C,A
         LD      B,$00
@@ -1669,7 +1657,7 @@ SELECT_SECONDARY_PATTERN_INDEX:
         LD      B,$01
         CALL    DECREMENT_PLAYER_VALUE
         CALL    DISPLAY_SELECTION_DIGIT
-        LD      HL,$4F41
+        LD      HL,RAM_SOUND_EVENTS_MIDDLE
         SET     4,(HL)
         CALL    GET_SECONDARY_PATTERN
         CALL    $3431
@@ -1690,8 +1678,7 @@ GET_SECONDARY_PATTERN:
         RRA
         RRA
         AND     $03
-        RST     $38
-        DB      INDEXW+1
+        SYSSUK  INDEXW
         DW      $29C2
 
 LOAD_PATTERN_COORDINATES:
@@ -1706,8 +1693,7 @@ SELECT_ALTERNATE_PATTERN:
         RRA
         RRA
         AND     $03
-        RST     $38
-        DB      INDEXW+1
+        SYSSUK  INDEXW
         DW      $29BA
         JR      LOAD_PATTERN_COORDINATES
 
@@ -1853,8 +1839,7 @@ CLEAR_DISPLAY_RAM:
 ;*******************************************************************************
 
 DRAW_PLAYER_STATUS_UPI:
-        RST     $38
-        DB      INTPC
+        SYSTEM  INTPC
         DB      STRDIS+1
         DB      $58,$16,$24
         DW      $2B14
@@ -1883,20 +1868,17 @@ DRAW_PLAYER_STATUS_VALUES:
         LD      HL,$4F2A
         LD      DE,$2960
         LD      BC,$8268
-        RST     $38
-        DB      DISNUM
+        SYSTEM  DISNUM
         RST     $18
         RST     $38
         DB      INDEXB+1,$3B,$4F
         LD      DE,$3F70
         LD      BC,$016C
-        RST     $38
-        DB      DISNUM
+        SYSTEM  DISNUM
         CALL    $3146
         LD      DE,$1200
         LD      BC,$826C
-        RST     $38
-        DB      DISNUM
+        SYSTEM  DISNUM
         RST     $18
         LD      B,A
         LD      A,$E0
@@ -1906,8 +1888,7 @@ DRAW_PLAYER_STATUS_VALUES:
         LD      D,$00
         LD      A,$AA
         LD      BC,$0718
-        RST     $38
-        DB      RECTAN
+        SYSTEM  RECTAN
         RET     
         RST     $38
         DB      STRDIS+1,$18,$53,$24,$28,$2B
@@ -1915,15 +1896,13 @@ DRAW_PLAYER_STATUS_VALUES:
 
 SET_DISPLAY_PORT_07:
         LD      A,$7D
-        OUT     ($07),A
-
+        OUT     (COL3L),A
 ;*******************************************************************************
 ; Invoke display helpers in the BIOS UPI interpreter.
 ;*******************************************************************************
 
 DISPLAY_AND_PAUSE:
-        RST     $38
-        DB      INTPC
+        SYSTEM  INTPC
         DB      RCALL+1
         DW      $2A78
         DB      RCALL+1
@@ -1983,7 +1962,7 @@ ALLOCATE_SECONDARY_OBJECT:
         LD      C,$01
         CALL    $26E5
         JP      NZ,$2691
-        LD      HL,$4F42
+        LD      HL,RAM_SOUND_EVENTS_HIGH
         SET     2,(HL)
         LD      (IX+$04),$2D
         LD      (IX+$02),$8C
@@ -2097,7 +2076,7 @@ DEACTIVATE_SLOT:
         RET
 
 SIGNAL_SLOT_EVENT:
-        LD      HL,$4F42
+        LD      HL,RAM_SOUND_EVENTS_HIGH
         SET     3,(HL)
         CALL    $2C4C
         CALL    $2C57
@@ -2154,8 +2133,7 @@ SCALE_OBJECT_DELTA:
         DEC     A
         SRL     A
         ADD     A,B
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $2C85
         LD      L,A
         LD      H,$00
@@ -2232,7 +2210,7 @@ STORE_INTERCEPT_FLAGS:
         RET     NC
         CALL    $328F
         RET     NZ
-        LD      HL,$4F40
+        LD      HL,RAM_SOUND_EVENTS_LOW
         SET     6,(HL)
         LD      A,(IY+$02)
         SUB     $04
@@ -2330,8 +2308,7 @@ DISPLAY_PLAYER_STATE_NUMBER:
         LD      IX,$020D
         CALL    DISPLAY_NUMBER_DI
         RST     $18
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $4F3B
         LD      C,$0C
         JR      DISPLAY_NUMBER_DI
@@ -2423,7 +2400,7 @@ CHECK_PLAYER_INTERCEPT:
 SET_PLAYER_INTERCEPT_STATE:
         SET     6,(IY+$00)
         LD      (IY+$05),$08
-        LD      HL,$4F40
+        LD      HL,RAM_SOUND_EVENTS_LOW
         SET     2,(HL)
         LD      HL,$4F24
         SET     0,(HL)
@@ -2698,8 +2675,7 @@ CHECK_PLAYER_BOUNDARY:
         LD      A,(IY+$00)
         AND     $0F
         JR      Z,PREPARE_PLAYER_PATTERN
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $3018
         LD      (IY+$05),A
 
@@ -2712,8 +2688,7 @@ PREPARE_PLAYER_PATTERN:
         BIT     6,(IY+$00)
         JR      Z,DRAW_PLAYER_PATTERN
         PUSH    AF
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $3011
         ADD     A,E
         CP      $8E
@@ -2779,7 +2754,7 @@ CHECK_DISPLAY_UPDATE_FLAGS:
         RLA
         JR      C,SET_DISPLAY_STATE_BIT5
         RLA
-        LD      DE,$4F40
+        LD      DE,RAM_SOUND_EVENTS_LOW
         JR      C,CLEAR_DISPLAY_FLAG_HIGH_NIBBLE
         RLA
         JR      C,SET_DISPLAY_STATE_BIT7
@@ -2789,9 +2764,9 @@ CHECK_DISPLAY_UPDATE_FLAGS:
         LD      A,$04
 
 SET_DISPLAY_OUTPUT_PORTS:
-        OUT     ($09),A
+        OUT     (HORCB),A
         LD      A,$20
-        OUT     ($0C),A
+        OUT     (MAGIC),A
         LD      HL,$0168
         LD      DE,$3D12
         LD      C,$13
@@ -2950,8 +2925,7 @@ DISPLAY_CHARACTER_SEQUENCE:
         LD      A,$31
 
 DISPLAY_PLAYER_CHARACTER:
-        RST     $38
-        DB      CHRDIS
+        SYSTEM  CHRDIS
         PUSH    AF
         LD      A,E
         ADD     A,$20
@@ -2987,8 +2961,7 @@ DISPLAY_NUMBER_WITH_CONTEXT:
         PUSH    IX
         LD      IX,$020D
         DI
-        RST     $38
-        DB      DISNUM
+        SYSTEM  DISNUM
         POP     IX
 
 ;*******************************************************************************
@@ -3018,7 +2991,7 @@ READ_PLAYER_COUNT_BYTE:
         JR      ADD_PLAYER_INDEX
 
 SIGNAL_PLAYER_SCORE_EVENT:
-        LD      HL,$4F41
+        LD      HL,RAM_SOUND_EVENTS_MIDDLE
         SET     0,(HL)
         LD      B,$05
         JR      ADD_PACKED_PLAYER_VALUE
@@ -3043,7 +3016,7 @@ INITIALIZE_PLAYER_STATE:
         RST     $28
         AND     $F8
         OR      $05
-        OUT     ($01),A
+        OUT     (COL1R),A
         CALL    INITIALIZE_VIDEO_ROWS
         CALL    COPY_PLAYER_DISPLAY_PATTERN
         RST     $10
@@ -3067,8 +3040,7 @@ STORE_INITIAL_PLAYER_FLAGS:
         SRL     A
         LD      ($4F23),A
         CALL    LIMIT_PLAYER_STATE_VALUE
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $31DB
         LD      ($4FD6),A
         CALL    DISPLAY_PLAYER_STATE_NUMBER
@@ -3139,8 +3111,7 @@ ROTATE_MASK_LOOP:
 
 READ_PLAYER_FLAGS:
         RST     $18
-        RST     $38
-        DB      INDEXB+1
+        SYSSUK  INDEXB
         DW      $4F25
         RET
 
@@ -3151,9 +3122,9 @@ READ_PLAYER_FLAGS:
 INITIALIZE_VIDEO_ROWS:
         DI
         LD      A,$04
-        OUT     ($19),A
+        OUT     (XPAND),A
         LD      A,$28
-        OUT     ($0C),A
+        OUT     (MAGIC),A
         LD      HL,$322A
         PUSH    HL
         LD      HL,$072E
@@ -3206,12 +3177,16 @@ VIDEO_ROW_COUNTS:
 ;*******************************************************************************
 
 INITIALIZE_INDEXED_RECORD:
+PLAYER_1_TRIGGER:
         LD      E,$01
         JR      CHECK_SELECTED_DIRECTION
+PLAYER_2_TRIGGER:
         LD      E,$02
         JR      CHECK_SELECTED_DIRECTION
+PLAYER_3_TRIGGER:
         LD      E,$03
         JR      CHECK_SELECTED_DIRECTION
+PLAYER_4_TRIGGER:
         LD      E,$04
 
 CHECK_SELECTED_DIRECTION:
@@ -3230,14 +3205,13 @@ CHECK_SELECTED_DIRECTION:
         RET     NZ
         CALL    SCAN_OBJECT_RECORDS
         RET     NZ
-        LD      HL,$4F42
+        LD      HL,RAM_SOUND_EVENTS_HIGH
         SET     1,(HL)
         LD      A,(IY+$05)
         OR      $80
         LD      C,A
         AND     $07
-        RST     $38
-        DB      INDEXW+1
+        SYSSUK  INDEXW
         DW      $327F
         LD      A,E
         ADD     A,(IY+$02)
@@ -3383,10 +3357,10 @@ OBJECT_REFRESH_FLAGS:
         XOR     $70
         LD      (HL),A
         PUSH    HL
-        IN      A,($08)
+        IN      A,(INTST)
         CALL    OBJECT_SET_MAGIC_POINTER
         POP     HL
-        IN      A,($08)
+        IN      A,(INTST)
         AND     A
         RET     Z
         PUSH    HL
@@ -3410,7 +3384,7 @@ OBJECT_SET_MAGIC_POINTER:
 LOAD_COPY_DESCRIPTOR:
         INC     HL
         LD      A,(HL)
-        OUT     ($0C),A
+        OUT     (MAGIC),A
         INC     HL
         LD      E,(HL)
         INC     HL
@@ -3461,7 +3435,7 @@ UPDATE_PATTERN_OBJECT:
         CP      $02
         JR      NC,DEACTIVATE_INDEXED_RECORD
         SET     5,(HL)
-        LD      HL,$4F41
+        LD      HL,RAM_SOUND_EVENTS_MIDDLE
         SET     3,(HL)
         LD      BC,$0050
         RST     $30
@@ -3594,7 +3568,7 @@ CALCULATE_BONUS_DISPLAY:
         RST     $38
         DB      RECTAN+1,$98,$00,$08,$5B,$00
         LD      A,$F4
-        OUT     ($01),A
+        OUT     (COL1R),A
         RST     $18
         CALL    $31E4
         CPL     
@@ -3607,7 +3581,7 @@ CALCULATE_BONUS_DISPLAY:
         LD      ($4F23),A
         DEC     (HL)
         LD      DE,$0000
-        LD      HL,$4F41
+        LD      HL,RAM_SOUND_EVENTS_MIDDLE
         JR      NZ,$34AD
         INC     HL
         PUSH    HL
@@ -3691,15 +3665,13 @@ DISPLAY_BONUS_AND_EXTRA_SHIP:
         RET     C
         LD      E,$7C
         LD      A,$53
-        RST     $38
-        DB      CHRDIS
+        SYSTEM  CHRDIS
         LD      A,$31
         CALL    $352B
         LD      A,$32
         LD      C,$28
         LD      E,$1C
-        RST     $38
-        DB      CHRDIS
+        SYSTEM  CHRDIS
         RET     
         LD      A,($4E38)
         AND     $80
@@ -3943,10 +3915,10 @@ REFRESH_RECORD_FLAGS:
         XOR     $70
         LD      (HL),A
         PUSH    HL
-        IN      A,($08)
+        IN      A,(INTST)
         CALL    $36C2
         POP     HL
-        IN      A,($08)
+        IN      A,(INTST)
         AND     A
         RET     Z
         SET     3,(HL)
@@ -3965,7 +3937,7 @@ COPY_PATTERN_ROWS:
 ADVANCE_COPY_DESCRIPTOR:
         INC     HL
         LD      A,(HL)
-        OUT     ($0C),A
+        OUT     (MAGIC),A
         INC     HL
         LD      E,(HL)
         INC     HL
@@ -4168,11 +4140,11 @@ CHECK_PATTERN_RENDER_FLAGS:
         LD      A,(HL)
         XOR     $81
         LD      (HL),A
-        IN      A,($08)
+        IN      A,(INTST)
         PUSH    HL
         CALL    SELECT_PATTERN_RENDER_MODE
         POP     HL
-        IN      A,($08)
+        IN      A,(INTST)
         AND     A
         RET     Z
         SET     6,(HL)
@@ -4217,7 +4189,7 @@ LOAD_RENDER_DESCRIPTOR:
         EX      AF,AF'
         INC     HL
         LD      A,(HL)
-        OUT     ($0C),A
+        OUT     (MAGIC),A
         INC     HL
         LD      A,(HL)
         INC     HL

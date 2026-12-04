@@ -396,3 +396,14 @@ The 0023 baseline was delivered but the user did not explicitly report its nativ
 | solarcnqp28 | 9 | 0 | 0 | 0 |
 | solarcnqp39 | 4 | 230 | 0 | 0 |
 | solarcnq | 4 | 230 | 0 | 0 |
+
+## BIOS event dispatch audit — v20261204-0025
+
+User confirmed 0024 native builds passed. Original HVGLIB.H SENTRY event codes and DOIT dispatch encoding were used to review the seven main/secondary tables in all four sources. Event bytes remain explicit hexadecimal with English comments, handler destinations are symbolic, and ENDx retains the original DNA terminator. The late secondary table at $2681 was incorrectly split into native instructions and raw data; it is now three event entries. Prototype 28 trigger handlers at $2F97-$2FE6 were embedded in a movement lookup DB region; these are now native instructions. The actual event handlers were retained, including counter/semaphore jumps. Original SYSTEM/SYSSUK macros were applied to exact RST $38 plus standalone BIOS service bytes, and port names and sound RAM equates replace numerical operands where established. Native verification pending; this targeted audit does not certify every instruction boundary in the ROM.
+
+| ROM | Events | Source corrections | BIOS macros | Port refs | Sound RAM refs |
+|---|---:|---:|---:|---:|---:|
+| solarcnqp | 17 | 4 | 26 | 17 | 12 |
+| solarcnqp28 | 19 | 5 | 30 | 21 | 15 |
+| solarcnqp39 | 22 | 5 | 41 | 29 | 16 |
+| solarcnq | 22 | 5 | 41 | 29 | 16 |
