@@ -338,3 +338,9 @@ User confirmed all four builds passed at 0018 (bcfea15). This pass separates add
 | solarcnq | 81 | 53 |
 
 Native verification pending.
+
+## Display macro continuation — v20261204-0020
+
+User confirmed all four builds passed at 0019 (54b2921). The remaining 32-byte display macro continuation at $2292-$22B1 in both late ROMs is now expressed as STRDIS, RCALL, SETB, COLSET and DISNUM commands with inline operands. The $22B2 byte is the subsequent XINTC command, previously rendered as LD (BC),A; its encoding is unchanged pending boundary label audit. The $2A2A region is referenced by native $36CB, not established as a UPI stream; its descriptor and pattern boundaries require additional analysis. $3835-$3836 remain unresolved.
+
+Remaining raw bytes: solarcnqp 3167, solarcnqp28 3226, solarcnqp39 21, solarcnq 21. Native verification pending.

@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3EA5
 ; Original   : scnquer.bin — SHA-1 3185285687a1b4f643329bea94cba398e1b3ed4b
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0019
+; Revision   : v20261204-0020
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -469,8 +469,20 @@ INITIALIZE_GAME_DISPLAY_UPI:
         DB      $28,$54,$3C,$04,$00
         DB      RECTAN+1
         DB      $64,$54,$14,$04,$FF
-        DB      $35,$00,$10,$06,$F4,$22,$35,$98,$10,$0E,$00,$23,$05,$C3,$27,$05 ; $2292
-        DB      $E2,$30,$7B,$01,$42,$4F,$19,$91,$25,$37,$00,$4A,$4E,$81,$2F,$4F ; $22A2
+        DB      STRDIS+1,$00,$10,$06
+        DW      $22F4
+        DB      STRDIS+1,$98,$10,$0E
+        DW      $2300
+        DB      RCALL+1
+        DW      $27C3
+        DB      RCALL+1
+        DW      $30E2
+        DB      SETB+1,$01
+        DW      $4F42
+        DB      COLSET+1
+        DW      $2591
+        DB      DISNUM+1,$00,$4A,$4E,$81
+        DW      $4F2F
 
 ;*******************************************************************************
 ; Display selected value, set video ports, service input and sound in foreground.
