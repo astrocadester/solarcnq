@@ -183,3 +183,7 @@ Production is the primary analysis target. Transfer complete byte-matching instr
 | solarcnq | 675 | 6447 |
 
 See [cross-ROM equivalence](CROSS-ROM.md) for the actual matching regions.
+
+### Build compatibility correction — v20261204-0007
+
+The user-executed v20261204-0006 Linux build stopped at the two `DS count,$FF` directives in solarcnqp.asm. Bundled zmac v1.3 does not accept this syntax. All three affected fill regions (1054 bytes total) now use explicit `DB $FF` under their existing named fill labels. These are classified fill data, not unclassified instructions. A fresh four-ROM native build is required.

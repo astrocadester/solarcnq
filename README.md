@@ -115,3 +115,5 @@ Recover event identities from gameplay call sites, resolve early prototype strea
 - [Runtime scan](docs/RUNTIME-SCAN.md)
 
 Comparative RE: [cross-ROM equivalence](docs/CROSS-ROM.md). Each cartridge remains an independent assembly product.
+
+Build compatibility update (v20261204-0007): the previous Linux build stopped at unsupported two-operand DS fill directives. All three fill regions use explicit DB bytes; native regression verification is pending.

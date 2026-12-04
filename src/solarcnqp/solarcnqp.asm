@@ -5,7 +5,7 @@
 ; Interpreter: Indexed sound commands; dispatcher $3472
 ; Original   : solarcnqp.bin — SHA-1 99139da1e5b8a52251033de6902b537d3f9ab6bc
 ; Build      : zmac v1.3; ./build.sh or build.bat; compare complete 8 KB
-; Revision   : v20261204-0006
+; Revision   : v20261204-0007
 ;
 ; Native Z80 instructions, named routines, sound command records and ROM data.
 ; Unclassified byte records retain original addresses for further RE.
@@ -1113,7 +1113,16 @@ SOUND_DEC_AUX:
 
 ; ROM fill bytes ($3668–$36FF).
 ROM_FILL_3668:
-        DS $0098,$FF
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
         DB $78,$37,$88,$37,$98,$37,$A6,$37,$B6,$37,$C6,$37,$D6,$37,$E4,$37 ; $3700
         DB $F4,$37,$14,$38,$34,$38,$54,$38,$74,$38,$86,$38,$94,$38,$9A,$38 ; $3710
         DB $9E,$38,$A4,$38,$B6,$38,$DC,$38,$1E,$39,$30,$39,$40,$39,$52,$39 ; $3720
@@ -1171,7 +1180,9 @@ ROM_FILL_3668:
 
 ; ROM fill bytes ($3A59–$3A7E).
 ROM_FILL_3A59:
-        DS $0026,$FF
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        DB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        DB $FF,$FF,$FF,$FF,$FF,$FF
         DB $7C,$FE,$55,$38,$04,$CB,$88,$18,$0A,$7C,$DD,$BE,$09,$28,$01,$0C ; $3A7F
         DB $22,$68,$4E,$DD,$CB,$00,$76,$DD,$CB,$00,$B6,$20,$02,$0D,$F8,$78 ; $3A8F
         DB $A7,$28,$07,$FF,$5D,$0E,$2B,$DD,$77,$0A,$DD,$5E,$05,$DD,$56,$09 ; $3A9F
