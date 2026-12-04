@@ -1,4 +1,4 @@
-; solarcnqp39.asm - v20261204-0001
+; solarcnqp39.asm - v20261204-0002
 ; Solar Conqueror - Bally Astrocade Z80 cartridge.
 ; Original ROM SHA-1: eba87f0296ff0759eb25a094ea98fd05d9eb91b6
 ; Initial source: cartridge vectors and confirmed sound dispatch.
@@ -570,35 +570,105 @@ SOUND_WRITE_PORT:
         OUT (C),A
         RET
 
-; Remaining sound handlers pending full operand and flow audit.
+; Command $0F: absolute stream jump (little-endian address).
+SOUND_JUMP_STREAM:
+        EX DE,HL
+        LD E,(HL)
+        INC HL
+        LD D,(HL)
+        RET
 
-SOUND_HANDLER_3EDB:
-        DB $EB,$5E,$23,$56,$C9 ; $3EDB
+; Command $0C: set the auxiliary countdown.
+SOUND_SET_AUX_COUNTDOWN:
+        LD A,(DE)
+        LD ($4F49),A
+        INC DE
+        RET
 
-SOUND_HANDLER_3EE0:
-        DB $1A,$32,$49,$4F,$13,$C9 ; $3EE0
+; Command $0D: yield for the specified tick count, saving DE.
+SOUND_YIELD:
+        POP HL
+        LD A,(DE)
+        LD ($4F4A),A
+        INC DE
+        EX DE,HL
+        LD ($4F44),HL
+        RET
 
-SOUND_HANDLER_3EE6:
-        DB $E1,$1A,$32,$4A,$4F,$13,$EB,$22,$44,$4F,$C9 ; $3EE6
+; Command $0E: exit the current stream; restore the saved stream if any.
+SOUND_END_STREAM:
+        POP HL
+        LD HL,($4F46)
+        LD A,H
+        OR L
+        LD ($4F48),A
+        RET Z
+        LD ($4F44),HL
+        LD A,$01
+        LD ($4F48),A
+        RET
 
-SOUND_HANDLER_3EF1:
-        DB $E1,$2A,$46,$4F,$7C,$B5,$32,$48,$4F,$C8,$22,$44,$4F,$3E,$01,$32 ; $3EF1
-        DB $48,$4F,$C9,$CD,$1F,$3F,$32,$48,$4F,$32,$4A,$4F,$67,$6F,$22,$46 ; $3F01
-        DB $4F,$C9 ; $3F11
+; Clear playback state and hardware. Separate native entry.
+SOUND_RESET:
+        CALL SOUND_CLEAR_PORTS
+        LD ($4F48),A
+        LD ($4F4A),A
+        LD H,A
+        LD L,A
+        LD ($4F46),HL
+        RET
 
-SOUND_HANDLER_3F13:
-        DB $01,$18,$08,$1A,$13,$6F,$1A,$13,$67,$ED,$B3,$C9 ; $3F13
+; Command $08: output eight bytes from the specified ROM address.
+SOUND_WRITE_BLOCK:
+        LD BC,$0818
+        LD A,(DE)
+        INC DE
+        LD L,A
+        LD A,(DE)
+        INC DE
+        LD H,A
+        OTIR
+        RET
 
-SOUND_HANDLER_3F1F:
-        DB $AF,$32,$4B,$4F,$32,$53,$4F,$01,$18,$08,$ED,$79,$10,$FC,$C9 ; $3F1F
+; Command $09: disable modulators and clear eight sound registers.
+SOUND_CLEAR_PORTS:
+        XOR A
+        LD ($4F4B),A
+        LD ($4F53),A
+        LD BC,$0818
+SOUND_CLEAR_LOOP:
+        OUT (C),A
+        DJNZ SOUND_CLEAR_LOOP
+        RET
 
-SOUND_HANDLER_3F2E:
-        DB $21,$4B,$4F,$18,$03 ; $3F2E
+; Commands $0A/$0B: configure an eight-byte modulator record.
+SOUND_SETUP_MODULATOR_1:
+        LD HL,$4F4B
+        JR SOUND_SETUP_MODULATOR
 
-SOUND_HANDLER_3F33:
-        DB $21,$53,$4F,$CD,$54,$3F,$CB,$57,$28,$05,$3E,$FF,$32,$4A,$4F,$36 ; $3F33
-        DB $01,$23,$CD,$54,$3F,$CD,$54,$3F,$CD,$54,$3F,$CD,$54,$3F,$36,$00 ; $3F43
-        DB $23,$1A,$13,$77,$23,$C9 ; $3F53
+SOUND_SETUP_MODULATOR_2:
+        LD HL,$4F53
+SOUND_SETUP_MODULATOR:
+        CALL SOUND_COPY_BYTE
+        BIT 2,A
+        JR Z,SOUND_MODULATOR_CONTINUE
+        LD A,$FF
+        LD ($4F4A),A
+SOUND_MODULATOR_CONTINUE:
+        LD (HL),$01
+        INC HL
+        CALL SOUND_COPY_BYTE
+        CALL SOUND_COPY_BYTE
+        CALL SOUND_COPY_BYTE
+        CALL SOUND_COPY_BYTE
+        LD (HL),$00
+        INC HL
+SOUND_COPY_BYTE:
+        LD A,(DE)
+        INC DE
+        LD (HL),A
+        INC HL
+        RET
 
 ; Sixteen little-endian sound command handler addresses.
 SOUND_COMMAND_TABLE:
@@ -610,14 +680,14 @@ SOUND_COMMAND_TABLE:
         DW SOUND_WRITE_PORT_15 ; command $05
         DW SOUND_WRITE_PORT_16 ; command $06
         DW SOUND_WRITE_PORT_17 ; command $07
-        DW SOUND_HANDLER_3F13 ; command $08
-        DW SOUND_HANDLER_3F1F ; command $09
-        DW SOUND_HANDLER_3F2E ; command $0A
-        DW SOUND_HANDLER_3F33 ; command $0B
-        DW SOUND_HANDLER_3EE0 ; command $0C
-        DW SOUND_HANDLER_3EE6 ; command $0D
-        DW SOUND_HANDLER_3EF1 ; command $0E
-        DW SOUND_HANDLER_3EDB ; command $0F
+        DW SOUND_WRITE_BLOCK ; command $08
+        DW SOUND_CLEAR_PORTS ; command $09
+        DW SOUND_SETUP_MODULATOR_1 ; command $0A
+        DW SOUND_SETUP_MODULATOR_2 ; command $0B
+        DW SOUND_SET_AUX_COUNTDOWN ; command $0C
+        DW SOUND_YIELD ; command $0D
+        DW SOUND_END_STREAM ; command $0E
+        DW SOUND_JUMP_STREAM ; command $0F
 
 UNCLASSIFIED_3F79:
         DB $3A,$48,$4F,$A7,$C8,$21,$49,$4F,$7E,$A7,$C4,$FE,$3F,$23,$7E,$A7 ; $3F79

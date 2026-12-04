@@ -1,4 +1,4 @@
-; solarcnqp.asm - v20261204-0001
+; solarcnqp.asm - v20261204-0002
 ; Solar Conqueror - Bally Astrocade Z80 cartridge.
 ; Original ROM SHA-1: 99139da1e5b8a52251033de6902b537d3f9ab6bc
 ; Initial source: cartridge vectors and confirmed sound dispatch.
@@ -350,19 +350,107 @@ UNCLASSIFIED_2019:
         DB $21,$48,$4F,$E5,$7E,$3D,$20,$06,$2A,$44,$4F,$22,$46,$4F,$1A,$23 ; $3439
         DB $E1,$BE,$D8,$20,$06,$3A,$49,$4F,$A7,$C0,$7E,$EB,$23,$4E,$23,$46 ; $3449
         DB $ED,$43,$44,$4F,$12,$AF,$32,$4A,$4F,$32,$49,$4F,$C9,$3A,$48,$4F ; $3459
-        DB $A7,$C8,$CD,$85,$34,$2A,$44,$4F,$EB,$21,$72,$34,$E5,$1A,$13,$21 ; $3469
-        DB $1B,$35,$4F,$06,$00,$09,$09,$7E,$23,$66,$6F,$E9,$AF,$32,$4B,$4F ; $3479
-        DB $32,$53,$4F,$C9,$0E,$10,$18,$1A,$0E,$11,$18,$16,$0E,$12,$18,$12 ; $3489
-        DB $0E,$13,$18,$0E,$0E,$14,$18,$0A,$0E,$15,$18,$06,$0E,$16,$18,$02 ; $3499
-        DB $0E,$17,$1A,$13,$ED,$79,$C9,$EB,$5E,$23,$56,$C9,$1A,$32,$49,$4F ; $34A9
-        DB $13,$C9,$E1,$1A,$32,$4A,$4F,$13,$EB,$22,$44,$4F,$C9,$E1,$2A,$46 ; $34B9
-        DB $4F,$7C,$B5,$28,$0C,$CD,$85,$34,$22,$44,$4F,$3E,$01,$32,$48,$4F ; $34C9
-        DB $C9,$CD,$85,$34,$32,$4A,$4F,$32,$48,$4F,$67,$6F,$22,$46,$4F,$01 ; $34D9
-        DB $18,$08,$ED,$79,$10,$FC,$C9,$21,$4B,$4F,$18,$03,$21,$53,$4F,$CD ; $34E9
-        DB $16,$35,$CB,$57,$28,$05,$3E,$FF,$32,$4A,$4F,$36,$01,$23,$CD,$16 ; $34F9
-        DB $35,$CD,$16,$35,$CD,$16,$35,$CD,$16,$35,$36,$00,$23,$1A,$13,$77 ; $3509
-        DB $23,$C9,$8D,$34,$91,$34,$95,$34,$99,$34,$9D,$34,$A1,$34,$A5,$34 ; $3519
-        DB $A9,$34,$F0,$34,$F5,$34,$B5,$34,$BB,$34,$C6,$34,$B0,$34,$3A,$48 ; $3529
+        DB $A7,$C8,$CD,$85,$34,$2A,$44,$4F,$EB ; $3469
+
+SOUND_COMMAND_LOOP:
+        LD HL,SOUND_COMMAND_LOOP
+        PUSH HL
+        LD A,(DE)
+        INC DE
+        LD HL,SOUND_COMMAND_TABLE
+        LD C,A
+        LD B,$00
+        ADD HL,BC
+        ADD HL,BC
+        LD A,(HL)
+        INC HL
+        LD H,(HL)
+        LD L,A
+        JP (HL)
+
+SOUND_DISABLE_MODULATORS:
+        XOR A
+        LD ($4F4B),A
+        LD ($4F53),A
+        RET
+
+SOUND_WRITE_PORT_10:
+        LD C,$10
+        JR SOUND_WRITE_PORT
+
+SOUND_WRITE_PORT_11:
+        LD C,$11
+        JR SOUND_WRITE_PORT
+
+SOUND_WRITE_PORT_12:
+        LD C,$12
+        JR SOUND_WRITE_PORT
+
+SOUND_WRITE_PORT_13:
+        LD C,$13
+        JR SOUND_WRITE_PORT
+
+SOUND_WRITE_PORT_14:
+        LD C,$14
+        JR SOUND_WRITE_PORT
+
+SOUND_WRITE_PORT_15:
+        LD C,$15
+        JR SOUND_WRITE_PORT
+
+SOUND_WRITE_PORT_16:
+        LD C,$16
+        JR SOUND_WRITE_PORT
+
+SOUND_WRITE_PORT_17:
+        LD C,$17
+
+SOUND_WRITE_PORT:
+        LD A,(DE)
+        INC DE
+        OUT (C),A
+        RET
+
+SOUND_HANDLER_34B0:
+        DB $EB,$5E,$23,$56,$C9 ; $34B0
+
+SOUND_HANDLER_34B5:
+        DB $1A,$32,$49,$4F,$13,$C9 ; $34B5
+
+SOUND_HANDLER_34BB:
+        DB $E1,$1A,$32,$4A,$4F,$13,$EB,$22,$44,$4F,$C9 ; $34BB
+
+SOUND_HANDLER_34C6:
+        DB $E1,$2A,$46,$4F,$7C,$B5,$28,$0C,$CD,$85,$34,$22,$44,$4F,$3E,$01 ; $34C6
+        DB $32,$48,$4F,$C9,$CD,$85,$34,$32,$4A,$4F,$32,$48,$4F,$67,$6F,$22 ; $34D6
+        DB $46,$4F,$01,$18,$08,$ED,$79,$10,$FC,$C9 ; $34E6
+
+SOUND_HANDLER_34F0:
+        DB $21,$4B,$4F,$18,$03 ; $34F0
+
+SOUND_HANDLER_34F5:
+        DB $21,$53,$4F,$CD,$16,$35,$CB,$57,$28,$05,$3E,$FF,$32,$4A,$4F,$36 ; $34F5
+        DB $01,$23,$CD,$16,$35,$CD,$16,$35,$CD,$16,$35,$CD,$16,$35,$36,$00 ; $3505
+        DB $23,$1A,$13,$77,$23,$C9 ; $3515
+
+SOUND_COMMAND_TABLE:
+        DW SOUND_WRITE_PORT_10 ; command $00
+        DW SOUND_WRITE_PORT_11 ; command $01
+        DW SOUND_WRITE_PORT_12 ; command $02
+        DW SOUND_WRITE_PORT_13 ; command $03
+        DW SOUND_WRITE_PORT_14 ; command $04
+        DW SOUND_WRITE_PORT_15 ; command $05
+        DW SOUND_WRITE_PORT_16 ; command $06
+        DW SOUND_WRITE_PORT_17 ; command $07
+        DW SOUND_HANDLER_34F0 ; command $08
+        DW SOUND_HANDLER_34F5 ; command $09
+        DW SOUND_HANDLER_34B5 ; command $0A
+        DW SOUND_HANDLER_34BB ; command $0B
+        DW SOUND_HANDLER_34C6 ; command $0C
+        DW SOUND_HANDLER_34B0 ; command $0D
+
+; Remaining original bytes.
+        DB $3A,$48 ; $3537
         DB $4F,$A7,$C8,$21,$49,$4F,$7E,$A7,$C4,$BC,$35,$23,$7E,$A7,$C8,$35 ; $3539
         DB $21,$4B,$4F,$CD,$52,$35,$21,$53,$4F,$CB,$7E,$C8,$4E,$5D,$54,$CB ; $3549
         DB $51,$C4,$B6,$35,$23,$35,$C0,$D5,$23,$7E,$2B,$77,$23,$23,$5E,$23 ; $3559

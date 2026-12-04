@@ -25,7 +25,7 @@ Astrocade
 
 ## Disassembly
 
-**Revision:** `v20261204-0001`
+**Revision:** `v20261204-0002`
 
 Four independent 8 KB cartridge source trees, all at $2000–$3FFF. Each is the single authoritative assembly source for its ROM revision. The initial source identifies the cartridge restart vectors and the late-revision sound dispatcher, port-write handlers and command table. Remaining unclassified bytes are explicit DB records pending analysis.
 
@@ -36,10 +36,10 @@ Four independent 8 KB cartridge source trees, all at $2000–$3FFF. Each is the 
 | solarcnqp39 | [src/solarcnqp39/solarcnqp39.asm](src/solarcnqp39/solarcnqp39.asm) | `eba87f0296ff0759eb25a094ea98fd05d9eb91b6` |
 | solarcnq | [src/solarcnq/solarcnq.asm](src/solarcnq/solarcnq.asm) | `3185285687a1b4f643329bea94cba398e1b3ed4b` |
 
-Prototype 39 and production share the sound command loop at $3EA5, indirect jump at $3EB7, and 16-entry table at $3F59. See [initial runtime scan](docs/RUNTIME-SCAN.md).
+All four revisions contain the cartridge-local sound interpreter: 14 commands in the first prototype, 15 in prototype 28, and 16 in prototype 39 and production. See [initial runtime scan](docs/RUNTIME-SCAN.md).
 
 ## Build
 
 Linux: `./build.sh` builds all four sets; `./build.sh -solarcnqp28` selects one. Windows: `build.bat` or `build.bat -solarcnqp28`. Bundled zmac v1.3 is used directly. Linux requires unzip, zip, cmp, sha1sum and stat; Windows requires PowerShell. Output is under `build/<romset>/`, with the original MAME member name, listing and ZIP. Original archives are unchanged. No Python or GitHub Actions.
 
-**Verification status:** All original images decompressed and CRC32-verified; SHA-1 values calculated from the images. Native zmac assembly and independent byte comparison have not yet been executed on this source revision.
+**Verification status:** All original images decompressed and CRC32-verified; SHA-1 values calculated from the images. The user verified all four native zmac builds byte-identical at v20261204-0001. The expanded v20261204-0002 sources require a new native build check.
